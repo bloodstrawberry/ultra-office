@@ -90,11 +90,148 @@ export function periodIndex([q, r]: Hex, size: number) {
 
 export type HexConflict = { from: Hex; to: Hex; color: number };
 
+export type ColorAvailabilityStatus = 'available' | 'blocked' | 'excluded';
+
+export interface ColorAvailabilityItem {
+  color: number;
+  status: ColorAvailabilityStatus;
+  blockers: string[];
+}
+
+export interface ColorAvailabilitySummary {
+  items: ColorAvailabilityItem[];
+  availableColors: number[];
+  blockedColors: ReadonlySet<number>;
+  excludedColors: ReadonlySet<number>;
+}
+
+/**
+ * 한 육각형 타일(반지름 0.4)과 거리 1인 점 쌍을 가질 수 있는 모든 방향의 상대 좌표(18개).
+ * q^2 + qr + r^2 <= 4 범위의 1~2링 이웃 타일이 정확히 거리 1 영역에 걸려요.
+ */
+export const HEX_UNIT_NEIGHBOR_OFFSETS: readonly Hex[] = hexPatch(-2, 2).filter(
+  ([q, r]) => (q !== 0 || r !== 0) && q * q + q * r + r * r <= 4
+);
+
+/**
+ * 7색 정육각형 타일링에서 가장 가까운 같은 색 타일의 상대 좌표(중심 거리 √21 × 0.4 ≈ 1.833).
+ */
+export const SEVEN_COLOR_NEAREST_OFFSET: Hex = [1, 2];
+
 // Outside these offsets the center distance is at least √21 × radius.
 // For each retained offset, two interior points on the center line are one unit apart.
-const conflictOffsets = hexPatch(-2, 2).filter(
-  ([q, r]) => (q > 0 || (q === 0 && r > 0)) && q * q + q * r + r * r <= 4
-);
+const conflictOffsets = HEX_UNIT_NEIGHBOR_OFFSETS.filter(([q, r]) => q > 0 || (q === 0 && r > 0));
+
+export function isUnitDistanceHexPair(a: Hex, b: Hex): boolean {
+  const dq = b[0] - a[0];
+  const dr = b[1] - a[1];
+  const norm = dq * dq + dq * dr + dr * dr;
+  return norm >= 1 && norm <= 4;
+}
+
+export function unitDistanceHexNeighbors([q, r]: Hex): Hex[] {
+  return HEX_UNIT_NEIGHBOR_OFFSETS.map(([dq, dr]): Hex => [q + dq, r + dr]);
+}
+
+/**
+ * 정육각형 타일 H(반지름 HEX_RADIUS)에서 거리가 정확히 1인 평면 영역 U_1(H) = H ⊕ S^1의
+ * 정확한 SVG 경로를 계산해요. (fillRule="evenodd" 기준: 바깥 둥근 육각형 - 안쪽 6호 렌즈)
+ * SVG 좌표계(y축 아래 방향)에 맞춰 center의 y 부호를 반전해 반환해요.
+ */
+export function hexDistanceOneRegionPath([cx, cy]: Point = [0, 0]): string {
+  const tx = cx;
+  const ty = -cy;
+  const radius = HEX_RADIUS;
+  const fmt = (value: number) => value.toFixed(5);
+
+  const outerParts: string[] = [];
+  for (let i = 0; i < 6; i += 1) {
+    const vertexAngle = Math.PI / 6 + (i * Math.PI) / 3;
+    const vx = tx + radius * Math.cos(vertexAngle);
+    const vy = ty + radius * Math.sin(vertexAngle);
+    const startAngle = vertexAngle - Math.PI / 6;
+    const endAngle = vertexAngle + Math.PI / 6;
+    const sx = vx + Math.cos(startAngle);
+    const sy = vy + Math.sin(startAngle);
+    const ex = vx + Math.cos(endAngle);
+    const ey = vy + Math.sin(endAngle);
+    outerParts.push(
+      i === 0 ? `M${fmt(sx)},${fmt(sy)}` : `L${fmt(sx)},${fmt(sy)}`,
+      `A1,1 0 0,1 ${fmt(ex)},${fmt(ey)}`
+    );
+  }
+  outerParts.push('Z');
+
+  // 안쪽 경계(최대 거리가 1보다 작은 영역)의 6개 꼭짓점 반지름:
+  // ρ^2 + √3 R ρ + (R^2 - 1) = 0 의 양의 해
+  const innerCornerRadius = (-Math.sqrt(3) * radius + Math.sqrt(4 - radius * radius)) / 2;
+  const innerCorners = Array.from({ length: 6 }, (_, i) => {
+    const cornerAngle = (i * Math.PI) / 3;
+    return [
+      tx + innerCornerRadius * Math.cos(cornerAngle),
+      ty + innerCornerRadius * Math.sin(cornerAngle),
+    ] as const;
+  });
+
+  const innerParts: string[] = [`M${fmt(innerCorners[0][0])},${fmt(innerCorners[0][1])}`];
+  for (let i = 0; i < 6; i += 1) {
+    const [nx, ny] = innerCorners[(i + 1) % 6];
+    innerParts.push(`A1,1 0 0,1 ${fmt(nx)},${fmt(ny)}`);
+  }
+  innerParts.push('Z');
+
+  return `${outerParts.join(' ')} ${innerParts.join(' ')}`;
+}
+
+export function neighborIndices(edges: readonly Edge[], index: number): number[] {
+  const result: number[] = [];
+  edges.forEach(([a, b]) => {
+    if (a === index) result.push(b);
+    else if (b === index) result.push(a);
+  });
+  return result;
+}
+
+export function summarizeColorAvailability({
+  colorCount,
+  neighbors,
+  excludedColors = [],
+}: {
+  colorCount: number;
+  neighbors: readonly { label: string; color: number }[];
+  excludedColors?: readonly number[];
+}): ColorAvailabilitySummary {
+  const excludedSet = new Set(excludedColors);
+  const blockersByColor = Array.from({ length: colorCount }, () => [] as string[]);
+
+  neighbors.forEach(({ label, color }) => {
+    if (color >= 0 && color < colorCount) {
+      blockersByColor[color].push(label);
+    }
+  });
+
+  const blockedSet = new Set<number>();
+  const availableColors: number[] = [];
+  const items: ColorAvailabilityItem[] = Array.from({ length: colorCount }, (_, color) => {
+    if (excludedSet.has(color)) {
+      return { color, status: 'excluded', blockers: [] };
+    }
+    const blockers = blockersByColor[color];
+    if (blockers.length > 0) {
+      blockedSet.add(color);
+      return { color, status: 'blocked', blockers };
+    }
+    availableColors.push(color);
+    return { color, status: 'available', blockers: [] };
+  });
+
+  return {
+    items,
+    availableColors,
+    blockedColors: blockedSet,
+    excludedColors: excludedSet,
+  };
+}
 
 export function periodicConflicts(size: number, colors: readonly number[]): HexConflict[] {
   const conflicts: HexConflict[] = [];

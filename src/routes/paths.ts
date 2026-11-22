@@ -49,6 +49,7 @@ export const paths = {
   classicSearch: '/classic-search',
   mathProof: {
     hadwigerNelson: '/math-proof/hadwiger-nelson',
+    fourColor: '/math-proof/four-color',
   },
   stockChart: '/stock-chart',
   braille: '/braille',

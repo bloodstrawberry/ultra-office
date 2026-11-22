@@ -5,7 +5,6 @@ import { useState } from 'react';
 import Box from '@mui/material/Box';
 import Tab from '@mui/material/Tab';
 import Tabs from '@mui/material/Tabs';
-import Stack from '@mui/material/Stack';
 import Divider from '@mui/material/Divider';
 import Typography from '@mui/material/Typography';
 import AccountTreeRoundedIcon from '@mui/icons-material/AccountTreeRounded';
@@ -22,24 +21,34 @@ import { SevenColorExample } from '../components/seven-color-example';
 import { SixColorPlayground } from '../components/six-color-playground';
 
 const cases = [
-  { count: 2, label: '정삼각형', headline: '2색은 불가능' },
-  { count: 3, label: '모저 스핀들', headline: '3색은 불가능' },
-  { count: 4, label: 'Heule 그래프', headline: '4색은 불가능' },
-  { count: 5, label: '2026년 논문', headline: '5색은 불가능' },
-  { count: 6, label: '플레이그라운드', headline: '6색은 열린 문제' },
-  { count: 7, label: '육각형 구성', headline: '7색이면 충분' },
+  { count: 2, label: '정삼각형', headline: '2색은 불가능해요' },
+  { count: 3, label: '모저 스핀들', headline: '3색은 불가능해요' },
+  { count: 4, label: 'Heule 그래프', headline: '4색은 불가능해요' },
+  { count: 5, label: '2026년 논문', headline: '5색은 불가능해요' },
+  { count: 6, label: '플레이그라운드', headline: '6색은 아직 열린 문제예요' },
+  { count: 7, label: '육각형 구성', headline: '7색이면 충분해요' },
 ] as const;
 
 type ColorCount = (typeof cases)[number]['count'];
 
-const examples = {
-  2: <SmallGraphExample count={2} />,
-  3: <SmallGraphExample count={3} />,
-  4: <FourColorExample />,
-  5: <FiveColorExample />,
-  6: <SixColorPlayground />,
-  7: <SevenColorExample />,
-};
+function renderExample(count: ColorCount, isActive: boolean) {
+  switch (count) {
+    case 2:
+      return <SmallGraphExample count={2} isActive={isActive} />;
+    case 3:
+      return <SmallGraphExample count={3} isActive={isActive} />;
+    case 4:
+      return <FourColorExample isActive={isActive} />;
+    case 5:
+      return <FiveColorExample isActive={isActive} />;
+    case 6:
+      return <SixColorPlayground isActive={isActive} />;
+    case 7:
+      return <SevenColorExample isActive={isActive} />;
+    default:
+      return null;
+  }
+}
 
 export function MathProofHadwigerNelsonView() {
   const [selected, setSelected] = useState<ColorCount>(2);
@@ -66,13 +75,13 @@ export function MathProofHadwigerNelsonView() {
               backgroundImage: 'radial-gradient(circle at 82% 120%, #493883 0, transparent 51%)',
             }}
           >
-            <Stack spacing={1.25}>
-              <Stack direction="row" spacing={1} alignItems="center" sx={{ color: '#cdc1fb' }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.25 }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, color: '#cdc1fb' }}>
                 <AccountTreeRoundedIcon fontSize="small" aria-hidden="true" />
                 <Typography fontWeight={700} variant="body2">
                   수학 증명
                 </Typography>
-              </Stack>
+              </Box>
               <Typography
                 component="h1"
                 sx={{
@@ -88,7 +97,7 @@ export function MathProofHadwigerNelsonView() {
                 평면에서 거리가 정확히 1인 두 점을 항상 다른 색으로 칠하려면 최소 몇 가지 색이
                 필요할까요?
               </Typography>
-            </Stack>
+            </Box>
             <Box
               sx={{
                 justifySelf: 'start',
@@ -165,7 +174,7 @@ export function MathProofHadwigerNelsonView() {
                 id={`hn-color-example-${count}`}
                 aria-labelledby={`hn-tab-${count}`}
                 hidden={selected !== count}
-                sx={{ p: { xs: 1.75, sm: 2.5, lg: 3 } }}
+                sx={{ p: { xs: 1.25, sm: 2, lg: 2.25 } }}
               >
                 {visited.includes(count) && (
                   <>
@@ -191,7 +200,7 @@ export function MathProofHadwigerNelsonView() {
                         gap: { xs: 2, md: 3, lg: 4 },
                       }}
                     >
-                      {examples[count]}
+                      {renderExample(count, selected === count)}
                     </Box>
                     <Divider sx={{ mt: 3, mb: 1.5 }} />
                     <PaperLink href={SOURCE.five}>
