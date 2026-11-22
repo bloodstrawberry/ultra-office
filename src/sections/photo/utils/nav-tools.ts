@@ -442,6 +442,13 @@ export const TOOL_METADATA_MAP: Record<
     badgeColor: 'error',
   },
 
+  // 수학 증명
+  [paths.mathProof.hadwigerNelson]: {
+    description: '평면 색칠 문제의 2~5색 반례와 7색 타일링, 6색 패턴 실험',
+    tag: '수학 증명',
+    badgeColor: 'secondary',
+  },
+
   // Document & Data
   [paths.mathGraph]: {
     description: 'LaTeX 수식 입력 및 2D/3D 대화형 함수 곡선 렌더링 시각화',

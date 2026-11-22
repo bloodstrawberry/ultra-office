@@ -400,6 +400,12 @@ export const navData: NavSectionProps['data'] = [
           },
         ],
       },
+      {
+        title: '수학 증명',
+        path: paths.mathProof.hadwigerNelson,
+        icon: ICONS.mathGraph,
+        children: [{ title: 'Hadwiger–Nelson problem', path: paths.mathProof.hadwigerNelson }],
+      },
     ],
   },
 

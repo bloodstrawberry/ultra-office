@@ -47,6 +47,9 @@ export const paths = {
   },
   morse: '/morse',
   classicSearch: '/classic-search',
+  mathProof: {
+    hadwigerNelson: '/math-proof/hadwiger-nelson',
+  },
   stockChart: '/stock-chart',
   braille: '/braille',
   natoPhonetic: '/nato-phonetic',
