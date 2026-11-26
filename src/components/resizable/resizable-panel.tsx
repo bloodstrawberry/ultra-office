@@ -11,9 +11,9 @@ import Box from '@mui/material/Box';
 
 export interface ResizablePanelProps {
   id?: string;
-  defaultSize?: number;
-  minSize?: number;
-  maxSize?: number;
+  defaultSize?: number | string;
+  minSize?: number | string;
+  maxSize?: number | string;
   collapsible?: boolean;
   collapsedSize?: number;
   children: React.ReactNode;

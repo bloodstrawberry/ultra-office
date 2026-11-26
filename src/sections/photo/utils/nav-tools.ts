@@ -448,6 +448,11 @@ export const TOOL_METADATA_MAP: Record<
     tag: '수학 증명',
     badgeColor: 'secondary',
   },
+  [paths.mathProof.fermatLastTheorem]: {
+    description: '피타고라스 수에서 출발해 페르마의 마지막 정리와 증명의 흐름을 살펴봅니다.',
+    tag: '수학 증명',
+    badgeColor: 'secondary',
+  },
 
   // Document & Data
   [paths.mathGraph]: {

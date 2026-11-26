@@ -178,11 +178,18 @@ export interface VideoStudioExportSettings {
 // Subtitle Studio Types
 // ----------------------------------------------------------------------
 
+export interface SubtitleTrack {
+  id: string;
+  language?: string;
+  name?: string;
+}
+
 export interface SubtitleItem {
   id: string;
   startTime: number; // in seconds
   endTime: number; // in seconds
   text: string;
+  track?: SubtitleTrack;
 }
 
 export interface SubtitleStyleSettings {

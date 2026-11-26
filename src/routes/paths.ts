@@ -50,6 +50,7 @@ export const paths = {
   mathProof: {
     hadwigerNelson: '/math-proof/hadwiger-nelson',
     fourColor: '/math-proof/four-color',
+    fermatLastTheorem: '/math-proof/fermat-last-theorem',
   },
   stockChart: '/stock-chart',
   braille: '/braille',

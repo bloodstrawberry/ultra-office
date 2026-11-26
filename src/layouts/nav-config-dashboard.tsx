@@ -407,6 +407,7 @@ export const navData: NavSectionProps['data'] = [
         children: [
           { title: 'Hadwiger–Nelson problem', path: paths.mathProof.hadwigerNelson },
           { title: '4색 문제', path: paths.mathProof.fourColor },
+          { title: '페르마의 마지막 정리', path: paths.mathProof.fermatLastTheorem },
         ],
       },
     ],

@@ -3,6 +3,7 @@
 import type { SubtitleItem, SubtitleStyleSettings } from '../types';
 
 import { toast } from 'sonner';
+import { useVirtualizer, defaultRangeExtractor } from '@tanstack/react-virtual';
 import React, { useRef, useMemo, useState, useEffect, useCallback } from 'react';
 
 import Tab from '@mui/material/Tab';
@@ -26,6 +27,7 @@ import FormControl from '@mui/material/FormControl';
 import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
 import AddRoundedIcon from '@mui/icons-material/AddRounded';
+import CircularProgress from '@mui/material/CircularProgress';
 import UndoRoundedIcon from '@mui/icons-material/UndoRounded';
 import RedoRoundedIcon from '@mui/icons-material/RedoRounded';
 import FormControlLabel from '@mui/material/FormControlLabel';
@@ -63,10 +65,8 @@ import { useImageDropPaste } from 'src/hooks/use-image-drop-paste';
 import { DashboardContent } from 'src/layouts/dashboard';
 
 import { SubtitleTranslateDialog } from '../components/subtitle-translate-dialog';
+import { getSubtitleTracks, getSubtitleTrackLabel } from '../utils/sami-subtitles';
 import {
-  parseSrt,
-  parseVtt,
-  parseSmi,
   subtitlesToSrt,
   subtitlesToVtt,
   subtitlesToSmi,
@@ -74,6 +74,7 @@ import {
   subtitlesToJson,
   SUBTITLE_PRESETS,
   splitSubtitleItem,
+  parseSubtitleFile,
   mergeSubtitleItems,
   cleanSubtitleTexts,
   downloadSubtitleFile,
@@ -239,6 +240,18 @@ export function VideoMasterSubtitleView() {
   const [fileName, setFileName] = useState<string>('');
   const [subtitles, setSubtitles] = useState<SubtitleItem[]>([]);
   const [selectedSubId, setSelectedSubId] = useState<string | null>(null);
+  const [trackFilter, setTrackFilter] = useState('');
+  const [loadProgress, setLoadProgress] = useState<{ fileName: string; percent: number } | null>(
+    null
+  );
+  const subtitleReaderRef = useRef<FileReader | null>(null);
+  const listRef = useRef<HTMLDivElement | null>(null);
+
+  const tracks = useMemo(() => getSubtitleTracks(subtitles), [subtitles]);
+  const activeTrack = tracks.find((track) => track.id === trackFilter);
+  const hasKoreanAndEnglish =
+    tracks.some((track) => getSubtitleTrackLabel(track) === '한국어') &&
+    tracks.some((track) => getSubtitleTrackLabel(track) === '영어');
 
   // ─── Undo / Redo History Stack (Ctrl+Z / Ctrl+Y) ───
   const [subHistory, setSubHistory] = useState<SubtitleItem[][]>([]);
@@ -249,7 +262,7 @@ export function VideoMasterSubtitleView() {
       setSubtitles(nextSubs);
       setSubHistory((prev) => {
         const next = prev.slice(0, subHistoryIndex + 1);
-        next.push(nextSubs.map((s) => ({ ...s })));
+        next.push(nextSubs);
         if (next.length > 30) next.shift();
         return next;
       });
@@ -353,45 +366,82 @@ export function VideoMasterSubtitleView() {
   const refVideoInputRef = useRef<HTMLInputElement | null>(null);
 
   // Calculate total duration
-  const totalDuration =
-    subtitles.length > 0 ? Math.max(...subtitles.map((s) => s.endTime), 10) : 10;
+  const totalDuration = useMemo(
+    () => subtitles.reduce((duration, sub) => Math.max(duration, sub.endTime), 10),
+    [subtitles]
+  );
+
+  useEffect(
+    () => () => {
+      subtitleReaderRef.current?.abort();
+      subtitleReaderRef.current = null;
+    },
+    []
+  );
 
   // ─── Load Subtitle File ───
   const handleLoadSubtitleFile = useCallback((file: File) => {
+    subtitleReaderRef.current?.abort();
     const reader = new FileReader();
-    reader.onload = (e) => {
-      const text = e.target?.result as string;
-      if (!text) return;
+    subtitleReaderRef.current = reader;
+    const updateProgress = (percent: number) => setLoadProgress({ fileName: file.name, percent });
+    updateProgress(0);
 
-      let parsed: SubtitleItem[] = [];
-      const lower = file.name.toLowerCase();
-
-      if (lower.endsWith('.srt')) {
-        parsed = parseSrt(text);
-      } else if (lower.endsWith('.vtt')) {
-        parsed = parseVtt(text);
-      } else if (lower.endsWith('.smi')) {
-        parsed = parseSmi(text);
-      } else {
-        parsed = parseSubtitleContent(text);
-      }
-
-      if (parsed.length > 0) {
-        setSubtitles(parsed);
-        setSubHistory([parsed.map((s) => ({ ...s }))]);
-        setSubHistoryIndex(0);
-        setFileName(file.name);
-        setSelectedSubId(parsed[0].id);
-        setCurrentTime(parsed[0].startTime);
-        setIsEditing(true);
-        toast.success(`'${file.name}' (${parsed.length}개 자막)을 성공적으로 불러왔습니다.`);
-      } else {
-        toast.error(
-          '자막 형식을 인식하지 못했습니다. 올바른 .srt, .vtt, .smi 파일인지 확인해주세요.'
-        );
+    reader.onprogress = (event) => {
+      if (subtitleReaderRef.current === reader && event.lengthComputable && event.total > 0) {
+        updateProgress(Math.round((event.loaded / event.total) * 80));
       }
     };
-    reader.readAsText(file);
+    reader.onerror = () => {
+      if (subtitleReaderRef.current !== reader) return;
+      subtitleReaderRef.current = null;
+      setLoadProgress(null);
+      toast.error('자막 파일을 읽을 수 없습니다.');
+    };
+    reader.onload = () => {
+      if (subtitleReaderRef.current !== reader) return;
+      updateProgress(80);
+
+      const finish = () => {
+        if (subtitleReaderRef.current !== reader) return;
+        subtitleReaderRef.current = null;
+        try {
+          const parsed = parseSubtitleFile(file.name, reader.result as ArrayBuffer);
+          if (parsed.length === 0) {
+            toast.error('파일에서 편집할 자막을 찾을 수 없습니다.');
+            return;
+          }
+          setSubtitles(parsed);
+          setSubHistory([parsed]);
+          setSubHistoryIndex(0);
+          setFileName(file.name);
+          setSelectedSubId(parsed[0].id);
+          setCurrentTime(parsed[0].startTime);
+          refVideoRef.current?.pause();
+          setIsPlaying(false);
+          setSearchQuery('');
+          setReplaceQuery('');
+          setTrackFilter('');
+          setRawFormat(parsed.some((sub) => sub.track) ? 'smi' : 'srt');
+          setViewMode('list');
+          setIsEditing(true);
+          if (listRef.current) listRef.current.scrollTop = 0;
+          toast.success(`${parsed.length.toLocaleString()}개 자막을 불러왔습니다.`);
+        } catch {
+          toast.error('자막 파일을 해석할 수 없습니다.');
+        } finally {
+          setLoadProgress(null);
+        }
+      };
+
+      // Let the progress indicator paint before decoding and mounting the editor.
+      if (document.visibilityState === 'visible') {
+        requestAnimationFrame(() => window.setTimeout(finish, 0));
+      } else {
+        finish();
+      }
+    };
+    reader.readAsArrayBuffer(file);
   }, []);
 
   // ─── Select Subtitle Sample ───
@@ -408,6 +458,7 @@ export function VideoMasterSubtitleView() {
 
   // ─── Create Blank Subtitle File ───
   const handleCreateBlankFile = () => {
+    setTrackFilter('');
     const blankItem: SubtitleItem = {
       id: `sub-${Date.now()}`,
       startTime: 1.0,
@@ -426,7 +477,7 @@ export function VideoMasterSubtitleView() {
 
   // Drag & drop support
   const { isDragActive, getRootProps } = useImageDropPaste({
-    accept: ['.srt', '.vtt', '.smi', '.json', '.txt', 'video/*', '*/*'],
+    accept: ['.srt', '.vtt', '.smi', '.sami', '.json', '.txt', 'video/*', '*/*'],
     multiple: false,
     onFiles: (files: File[]) => {
       const file = files[0];
@@ -573,15 +624,19 @@ export function VideoMasterSubtitleView() {
   const handleAddNewSubtitle = (afterId?: string) => {
     let insertIndex = subtitles.length;
     let start = 0;
+    let track: SubtitleItem['track'] =
+      activeTrack ?? subtitles.find((sub) => sub.id === selectedSubId)?.track ?? tracks[0];
 
     if (afterId) {
       const foundIdx = subtitles.findIndex((s) => s.id === afterId);
       if (foundIdx !== -1) {
+        track = subtitles[foundIdx].track;
         insertIndex = foundIdx + 1;
         start = Math.round((subtitles[foundIdx].endTime + 0.1) * 10) / 10;
       }
     } else if (subtitles.length > 0) {
-      start = Math.round((subtitles[subtitles.length - 1].endTime + 0.2) * 10) / 10;
+      const last = subtitles.findLast((sub) => sub.track?.id === track?.id) ?? subtitles.at(-1)!;
+      start = Math.round((last.endTime + 0.2) * 10) / 10;
     }
 
     const end = Math.round((start + 2.5) * 10) / 10;
@@ -590,6 +645,7 @@ export function VideoMasterSubtitleView() {
       startTime: start,
       endTime: end,
       text: '새로운 자막 텍스트',
+      track,
     };
 
     const copy = [...subtitles];
@@ -637,6 +693,7 @@ export function VideoMasterSubtitleView() {
   const handleDuplicateItem = (item: SubtitleItem) => {
     const duration = item.endTime - item.startTime;
     const newItem: SubtitleItem = {
+      ...item,
       id: `sub-${Date.now()}`,
       startTime: Math.round((item.endTime + 0.2) * 10) / 10,
       endTime: Math.round((item.endTime + 0.2 + duration) * 10) / 10,
@@ -681,15 +738,14 @@ export function VideoMasterSubtitleView() {
     toast.success('자막이 두 구간으로 분할되었습니다.');
   };
 
-  const handleMergeWithNext = (idx: number) => {
-    if (idx >= subtitles.length - 1) return;
-    const first = subtitles[idx];
-    const second = subtitles[idx + 1];
+  const handleMergeWithNext = (first: SubtitleItem, second: SubtitleItem) => {
     const merged = mergeSubtitleItems(first, second);
-
-    const copy = [...subtitles];
-    copy.splice(idx, 2, merged);
-    pushSubHistory(copy);
+    pushSubHistory(
+      subtitles
+        .filter((sub) => sub.id !== second.id)
+        .map((sub) => (sub.id === first.id ? merged : sub))
+    );
+    setSelectedSubId(merged.id);
     toast.success('다음 자막과 하나로 합쳐졌습니다.');
   };
 
@@ -833,6 +889,7 @@ export function VideoMasterSubtitleView() {
             startTime: start,
             endTime: end,
             text: lines[i],
+            track: updated.at(-1)?.track ?? tracks[0],
           });
           lastEnd = end;
         }
@@ -870,6 +927,7 @@ export function VideoMasterSubtitleView() {
             startTime: start,
             endTime: end,
             text: blocks[i].trim(),
+            track: updated.at(-1)?.track ?? tracks[0],
           });
           lastEnd = end;
         }
@@ -966,7 +1024,7 @@ export function VideoMasterSubtitleView() {
     }
     let count = 0;
     const updated = subtitles.map((sub) => {
-      if (sub.text.includes(searchQuery)) {
+      if ((!activeTrack || sub.track?.id === activeTrack.id) && sub.text.includes(searchQuery)) {
         count += 1;
         return {
           ...sub,
@@ -1042,9 +1100,58 @@ export function VideoMasterSubtitleView() {
   };
 
   // Filtered list
-  const filteredSubtitles = searchQuery.trim()
-    ? subtitles.filter((s) => s.text.toLowerCase().includes(searchQuery.toLowerCase()))
-    : subtitles;
+  const filteredSubtitles = useMemo(() => {
+    const query = searchQuery.trim() ? searchQuery.toLowerCase() : '';
+    if (!query && !activeTrack) return subtitles;
+    return subtitles.filter(
+      (sub) =>
+        (!activeTrack || sub.track?.id === activeTrack.id) &&
+        (!query || sub.text.toLowerCase().includes(query))
+    );
+  }, [subtitles, searchQuery, activeTrack]);
+
+  const nextCueById = useMemo(() => {
+    const next = new Map<string, SubtitleItem>();
+    const previousByTrack = new Map<string | undefined, SubtitleItem>();
+    for (const sub of subtitles) {
+      const previous = previousByTrack.get(sub.track?.id);
+      if (previous) next.set(previous.id, sub);
+      previousByTrack.set(sub.track?.id, sub);
+    }
+    return next;
+  }, [subtitles]);
+
+  const selectedIndex = useMemo(
+    () => filteredSubtitles.findIndex((sub) => sub.id === selectedSubId),
+    [filteredSubtitles, selectedSubId]
+  );
+  const rowVirtualizer = useVirtualizer({
+    enabled: isEditing && viewMode === 'list',
+    count: filteredSubtitles.length,
+    getScrollElement: () => listRef.current,
+    estimateSize: () => 166,
+    getItemKey: useCallback((index: number) => filteredSubtitles[index].id, [filteredSubtitles]),
+    overscan: 4,
+    paddingStart: 12,
+    paddingEnd: 12,
+    gap: 10,
+    initialRect: { width: 0, height: 600 },
+    rangeExtractor: useCallback(
+      (range: Parameters<typeof defaultRangeExtractor>[0]) => {
+        const indices = defaultRangeExtractor(range);
+        // Keep the selected row mounted so scrolling doesn't interrupt an edit.
+        return selectedIndex >= 0 && !indices.includes(selectedIndex)
+          ? [...indices, selectedIndex].sort((a, b) => a - b)
+          : indices;
+      },
+      [selectedIndex]
+    ),
+  });
+
+  const handleTrackFilter = (id: string) => {
+    setTrackFilter(id);
+    if (listRef.current) listRef.current.scrollTop = 0;
+  };
 
   return (
     <DashboardContent
@@ -1064,13 +1171,58 @@ export function VideoMasterSubtitleView() {
         ref={fileInputRef}
         type="file"
         hidden
-        accept=".srt,.vtt,.smi,.json,.txt"
+        accept=".srt,.vtt,.smi,.sami,.json,.txt"
         onChange={(e) => {
           const f = e.target.files?.[0];
           if (f) handleLoadSubtitleFile(f);
           e.target.value = '';
         }}
       />
+
+      <Dialog
+        open={loadProgress !== null}
+        disableEscapeKeyDown
+        transitionDuration={0}
+        aria-labelledby="subtitle-load-title"
+        fullWidth
+        maxWidth="xs"
+      >
+        {loadProgress && (
+          <DialogContent sx={{ display: 'grid', justifyItems: 'center', gap: 1.25, py: 3.5 }}>
+            <Box sx={{ position: 'relative', display: 'grid', placeItems: 'center' }}>
+              <CircularProgress
+                variant="determinate"
+                value={100}
+                size={76}
+                thickness={4}
+                aria-hidden
+                sx={{ color: 'action.disabledBackground' }}
+              />
+              <CircularProgress
+                variant="determinate"
+                value={loadProgress.percent}
+                size={76}
+                thickness={4}
+                aria-labelledby="subtitle-load-title"
+                sx={{ position: 'absolute', inset: 0 }}
+              />
+              <Typography variant="subtitle1" sx={{ position: 'absolute', fontWeight: 800 }}>
+                {loadProgress.percent}%
+              </Typography>
+            </Box>
+            <Typography id="subtitle-load-title" variant="subtitle1" sx={{ fontWeight: 700 }}>
+              {loadProgress.percent < 80 ? '자막 파일 읽는 중' : '자막 편집기 준비 중'}
+            </Typography>
+            <Typography
+              variant="body2"
+              color="text.secondary"
+              sx={{ maxWidth: '100%', textAlign: 'center', overflowWrap: 'anywhere' }}
+            >
+              {loadProgress.fileName}
+            </Typography>
+          </DialogContent>
+        )}
+      </Dialog>
       <input
         ref={refVideoInputRef}
         type="file"
@@ -1648,12 +1800,42 @@ export function VideoMasterSubtitleView() {
 
                 {/* Search & Replace Inline Bar (Only in List view) */}
                 {viewMode === 'list' && (
-                  <Box sx={{ display: 'flex', gap: 0.8, alignItems: 'center', pt: 0.5 }}>
+                  <Box
+                    sx={{
+                      display: 'flex',
+                      gap: 0.8,
+                      alignItems: 'center',
+                      pt: 0.5,
+                      flexWrap: 'wrap',
+                    }}
+                  >
+                    {tracks.length > 1 && (
+                      <Select
+                        size="small"
+                        displayEmpty
+                        value={activeTrack?.id ?? ''}
+                        onChange={(event) => handleTrackFilter(event.target.value)}
+                        inputProps={{ 'aria-label': '편집할 자막 언어' }}
+                        sx={{ '& .MuiSelect-select': { py: 0.5, fontSize: '0.75rem' } }}
+                      >
+                        <MenuItem value="">
+                          {hasKoreanAndEnglish && tracks.length === 2 ? '한·영 통합' : '모든 언어'}
+                        </MenuItem>
+                        {tracks.map((track) => (
+                          <MenuItem key={track.id} value={track.id}>
+                            {getSubtitleTrackLabel(track)}
+                          </MenuItem>
+                        ))}
+                      </Select>
+                    )}
                     <TextField
                       size="small"
                       placeholder="단어 검색..."
                       value={searchQuery}
-                      onChange={(e) => setSearchQuery(e.target.value)}
+                      onChange={(e) => {
+                        setSearchQuery(e.target.value);
+                        if (listRef.current) listRef.current.scrollTop = 0;
+                      }}
                       sx={{ flex: 1, '& .MuiInputBase-input': { py: 0.5, fontSize: '0.75rem' } }}
                     />
                     <Typography variant="caption" sx={{ color: 'text.secondary' }}>
@@ -1681,17 +1863,18 @@ export function VideoMasterSubtitleView() {
               {/* ─── Mode 1: Subtitle List ─── */}
               {viewMode === 'list' && (
                 <Box
+                  ref={listRef}
                   sx={{
                     flex: '1 1 auto',
                     overflowY: 'auto',
                     minHeight: 0,
-                    p: 1.5,
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: 1.2,
+                    position: 'relative',
                     bgcolor: (theme) => (theme.palette.mode === 'dark' ? 'grey.900' : 'grey.100'),
                   }}
                 >
+                  {filteredSubtitles.length > 0 && (
+                    <Box aria-hidden sx={{ height: rowVirtualizer.getTotalSize() }} />
+                  )}
                   {filteredSubtitles.length === 0 ? (
                     <Box sx={{ p: 4, textAlign: 'center', color: 'text.secondary' }}>
                       <Typography variant="body2">표시할 자막이 없습니다.</Typography>
@@ -1705,19 +1888,29 @@ export function VideoMasterSubtitleView() {
                       </Button>
                     </Box>
                   ) : (
-                    filteredSubtitles.map((sub, idx) => {
+                    rowVirtualizer.getVirtualItems().map((row) => {
+                      const idx = row.index;
+                      const sub = filteredSubtitles[idx];
+                      if (!sub) return null;
                       const isSelected = sub.id === selectedSubId;
-                      const isActiveNow =
-                        currentTime >= sub.startTime && currentTime <= sub.endTime;
+                      const isActiveNow = currentTime >= sub.startTime && currentTime < sub.endTime;
                       const duration = Math.round((sub.endTime - sub.startTime) * 100) / 100;
+                      const nextCue = nextCueById.get(sub.id);
+                      const trackLabel = sub.track && getSubtitleTrackLabel(sub.track);
 
                       return (
                         <Card
-                          key={sub.id}
+                          key={row.key}
+                          ref={rowVirtualizer.measureElement}
+                          data-index={idx}
                           variant="outlined"
                           onClick={() => setSelectedSubId(sub.id)}
+                          onFocus={() => setSelectedSubId(sub.id)}
+                          style={{ transform: `translateY(${row.start}px)` }}
                           sx={{
-                            flexShrink: 0,
+                            position: 'absolute',
+                            top: 0,
+                            insetInline: 12,
                             minHeight: 125,
                             p: 1.5,
                             borderRadius: 1.5,
@@ -1751,6 +1944,15 @@ export function VideoMasterSubtitleView() {
                                 color={isSelected ? 'primary' : 'default'}
                                 sx={{ fontWeight: 800, height: 20, fontSize: '0.6875rem' }}
                               />
+                              {trackLabel && tracks.length > 1 && (
+                                <Chip
+                                  label={trackLabel}
+                                  size="small"
+                                  variant="soft"
+                                  color={trackLabel === '한국어' ? 'primary' : 'info'}
+                                  sx={{ fontWeight: 700, height: 20, fontSize: '0.6875rem' }}
+                                />
+                              )}
                               <Chip
                                 label={`${duration}초`}
                                 size="small"
@@ -1786,13 +1988,13 @@ export function VideoMasterSubtitleView() {
                                 </IconButton>
                               </Tooltip>
 
-                              {idx < filteredSubtitles.length - 1 && (
-                                <Tooltip title="다음 자막과 하나로 합치기">
+                              {nextCue && (
+                                <Tooltip title="같은 언어의 다음 자막과 합치기">
                                   <IconButton
                                     size="small"
                                     onClick={(e) => {
                                       e.stopPropagation();
-                                      handleMergeWithNext(idx);
+                                      handleMergeWithNext(sub, nextCue);
                                     }}
                                   >
                                     <MergeTypeRoundedIcon fontSize="small" />
@@ -2001,6 +2203,13 @@ export function VideoMasterSubtitleView() {
                             fullWidth
                             size="small"
                             placeholder="자막 텍스트를 입력하세요"
+                            slotProps={{
+                              htmlInput: {
+                                'aria-label': trackLabel
+                                  ? `${trackLabel} 자막 ${idx + 1}`
+                                  : `자막 ${idx + 1}`,
+                              },
+                            }}
                             value={sub.text}
                             onChange={(e) => handleUpdateItem(sub.id, { text: e.target.value })}
                             onBlur={commitSubHistory}

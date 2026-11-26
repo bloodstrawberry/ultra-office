@@ -2,7 +2,14 @@
 // Subtitle Studio Processor (Parser, Generator, Canvas Styler, Video Burn-in)
 // ----------------------------------------------------------------------
 
-import type { SubtitleItem, SubtitlePreset, SubtitleStyleSettings } from '../types';
+import type { SubtitleItem, SubtitleTrack, SubtitlePreset, SubtitleStyleSettings } from '../types';
+
+import {
+  parseSmi,
+  SAMI_CLASS_ID,
+  getSubtitleTracks,
+  compareSubtitleTracks,
+} from './sami-subtitles';
 
 // ----------------------------------------------------------------------
 // Default Styles & Presets
@@ -345,88 +352,32 @@ export function parseVtt(content: string): SubtitleItem[] {
 }
 
 // ----------------------------------------------------------------------
-// SAMI (.smi) Parser & Exporter
+// Subtitle File Import
 // ----------------------------------------------------------------------
 
-/**
- * Parse SAMI (.smi) subtitle string
- */
-export function parseSmi(content: string): SubtitleItem[] {
-  const syncRegex = /<SYNC\s+Start=(\d+)[^>]*>(?:<P[^>]*>)?([\s\S]*?)(?=(?:<SYNC|$))/gi;
-  const items: SubtitleItem[] = [];
+export { parseSmi, subtitlesToSmi } from './sami-subtitles';
 
-  let match: RegExpExecArray | null;
-  let autoId = 1;
-  let prevItem: SubtitleItem | null = null;
-
-  while ((match = syncRegex.exec(content)) !== null) {
-    const timeMs = parseInt(match[1], 10) || 0;
-    const timeSec = timeMs / 1000;
-    let rawText = match[2] || '';
-
-    // Strip HTML tags & non-breaking spaces
-    rawText = rawText
-      .replace(/<br\s*\/?>/gi, '\n')
-      .replace(/<[^>]+>/g, '')
-      .replace(/&nbsp;/gi, ' ')
-      .trim();
-
-    // If text is empty or blank, it often marks the end of previous subtitle in SMI
-    if (!rawText || rawText === '&nbsp;') {
-      if (prevItem && prevItem.endTime === prevItem.startTime + 3.0) {
-        prevItem.endTime = Math.max(prevItem.startTime + 0.3, timeSec);
-      }
-      continue;
+export function parseSubtitleFile(fileName: string, contents: ArrayBuffer): SubtitleItem[] {
+  const extension = fileName.split('.').pop()?.toLowerCase();
+  const isSmi = extension === 'smi' || extension === 'sami';
+  const bytes = new Uint8Array(contents);
+  let text: string;
+  if (bytes[0] === 0xff && bytes[1] === 0xfe) {
+    text = new TextDecoder('utf-16le').decode(bytes);
+  } else if (bytes[0] === 0xfe && bytes[1] === 0xff) {
+    text = new TextDecoder('utf-16be').decode(bytes);
+  } else {
+    try {
+      text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+    } catch {
+      text = new TextDecoder(isSmi ? 'euc-kr' : 'utf-8').decode(bytes);
     }
-
-    if (prevItem && prevItem.endTime > timeSec) {
-      prevItem.endTime = Math.max(prevItem.startTime + 0.3, timeSec);
-    }
-
-    const newItem: SubtitleItem = {
-      id: `smi-${autoId++}-${Date.now()}`,
-      startTime: timeSec,
-      endTime: timeSec + 3.0, // default placeholder until next sync or blank
-      text: rawText,
-    };
-
-    items.push(newItem);
-    prevItem = newItem;
   }
 
-  return items;
-}
-
-/**
- * Convert subtitle items to SAMI (.smi) format
- */
-export function subtitlesToSmi(items: SubtitleItem[], title = 'Subtitles'): string {
-  const sorted = [...items].sort((a, b) => a.startTime - b.startTime);
-
-  let body = '';
-  for (const item of sorted) {
-    const startMs = Math.round(item.startTime * 1000);
-    const endMs = Math.round(Math.max(item.endTime, item.startTime + 0.3) * 1000);
-    const escapedText = item.text.replace(/\n/g, '<br>');
-
-    body += `<SYNC Start=${startMs}><P Class=KRCC>\n${escapedText}\n`;
-    body += `<SYNC Start=${endMs}><P Class=KRCC>&nbsp;\n`;
-  }
-
-  return `<SAMI>
-<HEAD>
-<TITLE>${title}</TITLE>
-<STYLE TYPE="text/css">
-<!--
-P { font-family: Pretendard, sans-serif; font-size: 20pt; text-align: center; color: white; background-color: black; }
-.KRCC { Name: Korean; lang: ko-KR; SAMIType: CC; }
--->
-</STYLE>
-</HEAD>
-<BODY>
-${body}
-</BODY>
-</SAMI>`;
+  if (extension === 'srt') return parseSrt(text);
+  if (extension === 'vtt') return parseVtt(text);
+  if (isSmi) return parseSmi(text);
+  return parseSubtitleContent(text);
 }
 
 /**
@@ -449,6 +400,7 @@ export function parseSubtitleContent(rawContent: string): SubtitleItem[] {
               endTime?: number;
               end?: number;
               text?: string;
+              track?: SubtitleTrack;
             },
             idx: number
           ) => ({
@@ -456,6 +408,16 @@ export function parseSubtitleContent(rawContent: string): SubtitleItem[] {
             startTime: Number(item.startTime ?? item.start ?? 0),
             endTime: Number(item.endTime ?? item.end ?? Number(item.startTime ?? 0) + 3),
             text: String(item.text ?? '').trim(),
+            ...(item.track &&
+              typeof item.track.id === 'string' &&
+              SAMI_CLASS_ID.test(item.track.id) && {
+                track: {
+                  id: item.track.id.toUpperCase(),
+                  language:
+                    typeof item.track.language === 'string' ? item.track.language : undefined,
+                  name: typeof item.track.name === 'string' ? item.track.name : undefined,
+                },
+              }),
           })
         );
       }
@@ -465,9 +427,8 @@ export function parseSubtitleContent(rawContent: string): SubtitleItem[] {
   }
 
   // 2. Check if SAMI (.smi)
-  if (trimmed.toUpperCase().includes('<SAMI') || trimmed.toUpperCase().includes('<SYNC START=')) {
-    const smiItems = parseSmi(trimmed);
-    if (smiItems.length > 0) return smiItems;
+  if (/<SAMI\b|<SYNC\b[^>]*\sStart\s*=/i.test(trimmed)) {
+    return parseSmi(trimmed);
   }
 
   // 3. Check if WebVTT
@@ -554,6 +515,7 @@ export function subtitlesToJson(items: SubtitleItem[], videoName = 'video'): str
       startFormatted: formatTimestampForDisplay(item.startTime),
       endFormatted: formatTimestampForDisplay(item.endTime),
       text: item.text.trim(),
+      track: item.track,
     })),
   };
   return JSON.stringify(data, null, 2);
@@ -598,6 +560,7 @@ export function validateAndFixSubtitles(items: SubtitleItem[]): {
 
   // 3. Fix reversed times & overlaps
   const fixed: SubtitleItem[] = [];
+  const previousByTrack = new Map<string | undefined, SubtitleItem>();
 
   for (let i = 0; i < sorted.length; i += 1) {
     const current = { ...sorted[i] };
@@ -615,17 +578,17 @@ export function validateAndFixSubtitles(items: SubtitleItem[]): {
     }
 
     // Fix overlap with previous item
-    if (fixed.length > 0) {
-      const prev = fixed[fixed.length - 1];
-      if (prev.endTime > current.startTime) {
-        prev.endTime = Math.max(
-          prev.startTime + 0.2,
-          Math.round((current.startTime - 0.05) * 100) / 100
-        );
-        issuesFixedCount += 1;
-      }
+    const trackId = current.track?.id;
+    const prev = previousByTrack.get(trackId);
+    if (prev && prev.endTime > current.startTime) {
+      prev.endTime = Math.max(
+        prev.startTime + 0.2,
+        Math.round((current.startTime - 0.05) * 100) / 100
+      );
+      issuesFixedCount += 1;
     }
 
+    previousByTrack.set(trackId, current);
     fixed.push(current);
   }
 
@@ -693,6 +656,7 @@ export function splitSubtitleItem(
   const part2 = secondPartText ?? words.slice(mid).join(' ');
 
   const sub1: SubtitleItem = {
+    ...item,
     id: item.id,
     startTime: item.startTime,
     endTime: Math.round(safeSplitTime * 10) / 10,
@@ -700,6 +664,7 @@ export function splitSubtitleItem(
   };
 
   const sub2: SubtitleItem = {
+    ...item,
     id: `sub-${Date.now()}`,
     startTime: Math.round((safeSplitTime + 0.05) * 10) / 10,
     endTime: item.endTime,
@@ -714,6 +679,7 @@ export function splitSubtitleItem(
  */
 export function mergeSubtitleItems(first: SubtitleItem, second: SubtitleItem): SubtitleItem {
   return {
+    ...first,
     id: first.id,
     startTime: Math.min(first.startTime, second.startTime),
     endTime: Math.max(first.endTime, second.endTime),
@@ -738,10 +704,19 @@ export function drawSubtitleToCanvas(
 ): void {
   // Find active subtitle(s) at current time
   const activeSubs = subtitles.filter(
-    (s) => currentTime >= s.startTime && currentTime <= s.endTime && s.text.trim().length > 0
+    (s) => currentTime >= s.startTime && currentTime < s.endTime && s.text.trim().length > 0
   );
 
   if (activeSubs.length === 0) return;
+
+  const activeTracks = getSubtitleTracks(activeSubs);
+  if (activeTracks.length > 1) {
+    const text = activeSubs
+      .sort((a, b) => compareSubtitleTracks(a.track, b.track))
+      .map((sub) => sub.text.trim())
+      .join('\n');
+    activeSubs.splice(0, activeSubs.length, { ...activeSubs[0], text });
+  }
 
   ctx.save();
 
