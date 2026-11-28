@@ -1,8 +1,9 @@
 'use client';
 
 import type { ComponentType } from 'react';
+import type { FermatPageId } from '../components/fermat-navigation-context';
 
-import { useState } from 'react';
+import { useRef, useMemo, useState, useCallback } from 'react';
 
 import Box from '@mui/material/Box';
 import List from '@mui/material/List';
@@ -12,43 +13,119 @@ import ListItem from '@mui/material/ListItem';
 import Typography from '@mui/material/Typography';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import ListItemButton from '@mui/material/ListItemButton';
+import ArrowBackRoundedIcon from '@mui/icons-material/ArrowBackRounded';
 import FolderOpenRoundedIcon from '@mui/icons-material/FolderOpenRounded';
+import ArrowForwardRoundedIcon from '@mui/icons-material/ArrowForwardRounded';
 import DescriptionOutlinedIcon from '@mui/icons-material/DescriptionOutlined';
+import SubdirectoryArrowRightRoundedIcon from '@mui/icons-material/SubdirectoryArrowRightRounded';
 
 import { DashboardContent } from 'src/layouts/dashboard';
 
 import { KatexMath } from 'src/components/katex/katex-math';
 import { ResizablePanel, ResizableHandle, ResizablePanelGroup } from 'src/components/resizable';
 
+import { FermatFreyCurve } from '../components/fermat-frey-curve';
+import { FermatBasicMath } from '../components/fermat-basic-math';
+import { FermatFinalProof } from '../components/fermat-final-proof';
 import { FermatIntroduction } from '../components/fermat-introduction';
+import { FermatExponentFour } from '../components/fermat-exponent-four';
+import { FermatModularForms } from '../components/fermat-modular-forms';
+import { FermatRibetTheorem } from '../components/fermat-ribet-theorem';
+import { FermatWilesTheorem } from '../components/fermat-wiles-theorem';
+import { FermatExponentThree } from '../components/fermat-exponent-three';
+import { FermatEllipticCurves } from '../components/fermat-elliptic-curves';
 import { FermatExponentReduction } from '../components/fermat-exponent-reduction';
+import { FermatModularityLifting } from '../components/fermat-modularity-lifting';
+import { FermatGaloisRepresentations } from '../components/fermat-galois-representations';
+import { FERMAT_PAGE_META, FermatNavigationContext } from '../components/fermat-navigation-context';
+import {
+  FermatSubpageSolvableGroups,
+  FermatSubpageRingIsomorphism,
+  FermatSubpageLevelAndSymmetry,
+  FermatSubpageGenusAndModularCurve,
+} from '../components/fermat-subpages-late';
+import {
+  FermatSubpageDiophantine,
+  FermatSubpageOmegaAndMod,
+  FermatSubpageGcdAndPrimes,
+  FermatSubpageRingsAndUnits,
+  FermatSubpageInfiniteDescent,
+  FermatSubpagePythagoreanFormula,
+} from '../components/fermat-subpages-early';
+import {
+  FermatSubpageFiniteFields,
+  FermatSubpageTorsionAndPAdic,
+  FermatSubpageGaloisAndMatrices,
+  FermatSubpageEllipticCurveGroup,
+  FermatSubpageMatricesAndFourier,
+  FermatSubpageValuationAndRamification,
+  FermatSubpageUniqueFactorizationFailure,
+} from '../components/fermat-subpages-mid';
 
-type Chapter = {
-  number: number;
-  title: string;
-  Content?: ComponentType;
-};
+interface FermatPageEntry {
+  id: FermatPageId;
+  Content: ComponentType;
+}
 
-const chapters: Chapter[] = [
-  { number: 1, title: '정의와 소개', Content: FermatIntroduction },
-  { number: 2, title: '원시해와 지수 줄이기', Content: FermatExponentReduction },
-  { number: 3, title: '지수 4의 증명과 무한강하법' },
-  { number: 4, title: '지수 3의 증명과 아이젠슈타인 정수' },
-  { number: 5, title: '타원곡선과 준안정성' },
-  { number: 6, title: '모듈러 형식과 타원곡선의 모듈러성' },
-  { number: 7, title: '갈루아 표현과 잔여 표현' },
-  { number: 8, title: '페르마 방정식에서 프레이 곡선으로' },
-  { number: 9, title: '리베의 정리와 레벨 낮추기' },
-  { number: 10, title: '모듈러성 올림과 테일러–와일스 방법' },
-  { number: 11, title: '와일스의 정리와 준안정 타원곡선의 모듈러성' },
-  { number: 12, title: '최종 증명과 프레이 곡선의 모순' },
+const pageEntries: FermatPageEntry[] = [
+  { id: 'ch-0', Content: FermatBasicMath },
+  { id: 'ch-1', Content: FermatIntroduction },
+  { id: 'ch-1-1', Content: FermatSubpageDiophantine },
+  { id: 'ch-2', Content: FermatExponentReduction },
+  { id: 'ch-2-1', Content: FermatSubpageGcdAndPrimes },
+  { id: 'ch-3', Content: FermatExponentFour },
+  { id: 'ch-3-1', Content: FermatSubpagePythagoreanFormula },
+  { id: 'ch-3-2', Content: FermatSubpageInfiniteDescent },
+  { id: 'ch-4', Content: FermatExponentThree },
+  { id: 'ch-4-1', Content: FermatSubpageOmegaAndMod },
+  { id: 'ch-4-2', Content: FermatSubpageRingsAndUnits },
+  { id: 'ch-5', Content: FermatEllipticCurves },
+  { id: 'ch-5-1', Content: FermatSubpageUniqueFactorizationFailure },
+  { id: 'ch-5-2', Content: FermatSubpageEllipticCurveGroup },
+  { id: 'ch-6', Content: FermatModularForms },
+  { id: 'ch-6-1', Content: FermatSubpageMatricesAndFourier },
+  { id: 'ch-6-2', Content: FermatSubpageFiniteFields },
+  { id: 'ch-7', Content: FermatGaloisRepresentations },
+  { id: 'ch-7-1', Content: FermatSubpageGaloisAndMatrices },
+  { id: 'ch-7-2', Content: FermatSubpageTorsionAndPAdic },
+  { id: 'ch-8', Content: FermatFreyCurve },
+  { id: 'ch-8-1', Content: FermatSubpageValuationAndRamification },
+  { id: 'ch-9', Content: FermatRibetTheorem },
+  { id: 'ch-9-1', Content: FermatSubpageLevelAndSymmetry },
+  { id: 'ch-10', Content: FermatModularityLifting },
+  { id: 'ch-10-1', Content: FermatSubpageRingIsomorphism },
+  { id: 'ch-11', Content: FermatWilesTheorem },
+  { id: 'ch-11-1', Content: FermatSubpageSolvableGroups },
+  { id: 'ch-12', Content: FermatFinalProof },
+  { id: 'ch-12-1', Content: FermatSubpageGenusAndModularCurve },
 ];
 
 export function MathProofFermatLastTheoremView() {
   const isDesktop = useMediaQuery((theme) => theme.breakpoints.up('lg'));
-  const [chapter, setChapter] = useState(chapters[0]);
+  const [currentPageId, setCurrentPageId] = useState<FermatPageId>('ch-1');
   const [explorerOpen, setExplorerOpen] = useState(false);
-  const { Content } = chapter;
+  const readerRef = useRef<HTMLElement | null>(null);
+
+  const navigateTo = useCallback((pageId: FermatPageId) => {
+    setCurrentPageId(pageId);
+    setExplorerOpen(false);
+    if (readerRef.current) {
+      readerRef.current.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }, []);
+
+  const contextValue = useMemo(() => ({ currentPageId, navigateTo }), [currentPageId, navigateTo]);
+
+  const currentIndex = pageEntries.findIndex((entry) => entry.id === currentPageId);
+  const activeEntry = pageEntries[currentIndex] ?? pageEntries[0];
+  const activeMeta = FERMAT_PAGE_META[activeEntry.id];
+  const prevEntry = currentIndex > 0 ? pageEntries[currentIndex - 1] : undefined;
+  const nextEntry =
+    currentIndex < pageEntries.length - 1 ? pageEntries[currentIndex + 1] : undefined;
+  const { Content } = activeEntry;
 
   const explorer = (
     <Box
@@ -69,40 +146,67 @@ export function MathProofFermatLastTheoremView() {
       >
         <FolderOpenRoundedIcon fontSize="small" color="primary" />
         <Typography variant="subtitle2" component="h2">
-          장 탐색기
+          장 탐색기 (본문 + 기초 하위 페이지)
         </Typography>
       </Box>
 
       <List disablePadding sx={{ py: 1, px: 1, overflowY: 'auto' }}>
-        {chapters.map((item) => (
-          <ListItem disablePadding key={item.number}>
-            <ListItemButton
-              selected={item.number === chapter.number}
-              aria-current={item.number === chapter.number ? 'page' : undefined}
-              onClick={() => {
-                setChapter(item);
-                setExplorerOpen(false);
-              }}
-              sx={{ alignItems: 'center', gap: 1, px: 1.25, borderRadius: 1, ml: 1 }}
-            >
-              <DescriptionOutlinedIcon fontSize="small" aria-hidden="true" sx={{ flexShrink: 0 }} />
-              <Typography
-                variant="body2"
-                fontWeight={item.number === chapter.number ? 700 : 500}
-                sx={{ wordBreak: 'keep-all', overflowWrap: 'anywhere' }}
+        {pageEntries.map((item) => {
+          const meta = FERMAT_PAGE_META[item.id];
+          const isSelected = item.id === activeEntry.id;
+
+          return (
+            <ListItem disablePadding key={item.id}>
+              <ListItemButton
+                selected={isSelected}
+                aria-current={isSelected ? 'page' : undefined}
+                onClick={() => navigateTo(item.id)}
+                sx={{
+                  alignItems: 'center',
+                  gap: 0.75,
+                  py: meta.isSubPage ? 0.65 : 0.9,
+                  px: 1.25,
+                  borderRadius: 1,
+                  ml: meta.isSubPage ? 2.75 : 0.5,
+                }}
               >
-                {item.number}장. {item.title}
-              </Typography>
-            </ListItemButton>
-          </ListItem>
-        ))}
+                {meta.isSubPage ? (
+                  <SubdirectoryArrowRightRoundedIcon
+                    fontSize="small"
+                    aria-hidden="true"
+                    sx={{ flexShrink: 0, fontSize: 16, color: 'text.secondary' }}
+                  />
+                ) : (
+                  <DescriptionOutlinedIcon
+                    fontSize="small"
+                    aria-hidden="true"
+                    sx={{ flexShrink: 0 }}
+                  />
+                )}
+                <Typography
+                  variant="body2"
+                  fontWeight={isSelected ? 700 : meta.isSubPage ? 400 : 600}
+                  sx={{
+                    fontSize: meta.isSubPage ? '0.825rem' : '0.875rem',
+                    color: meta.isSubPage && !isSelected ? 'text.secondary' : 'text.primary',
+                    wordBreak: 'keep-all',
+                    overflowWrap: 'anywhere',
+                  }}
+                >
+                  {meta.code}. {meta.title}
+                </Typography>
+              </ListItemButton>
+            </ListItem>
+          );
+        })}
       </List>
     </Box>
   );
 
   const reader = (
     <Box
-      key={chapter.number}
+      ref={readerRef}
+      key={activeEntry.id}
       component="article"
       aria-labelledby="fermat-chapter-title"
       sx={{
@@ -148,12 +252,64 @@ export function MathProofFermatLastTheoremView() {
         </Box>
 
         <Box component="header" sx={{ mt: { xs: 3, sm: 4 }, mb: 3 }}>
+          {activeMeta.isSubPage && (
+            <Typography
+              variant="caption"
+              color="primary.main"
+              fontWeight={700}
+              sx={{ display: 'block', mb: 0.5 }}
+            >
+              {activeMeta.chapterNumber}장 기초 개념 하위 페이지 (고등 수학 ~ 대학 기초 해설)
+            </Typography>
+          )}
           <Typography id="fermat-chapter-title" variant="h4" component="h2">
-            {chapter.number}장. {chapter.title}
+            {activeMeta.code}. {activeMeta.title}
           </Typography>
         </Box>
 
-        {Content && <Content />}
+        <FermatNavigationContext.Provider value={contextValue}>
+          <Content />
+        </FermatNavigationContext.Provider>
+
+        <Box
+          component="nav"
+          aria-label="이전 및 다음 페이지 이동"
+          sx={{
+            mt: 5,
+            pt: 3,
+            borderTop: 1,
+            borderColor: 'divider',
+            display: 'flex',
+            flexWrap: 'wrap',
+            justifyContent: 'space-between',
+            gap: 1.5,
+          }}
+        >
+          {prevEntry ? (
+            <Button
+              variant="outlined"
+              color="inherit"
+              startIcon={<ArrowBackRoundedIcon />}
+              onClick={() => navigateTo(prevEntry.id)}
+              sx={{ textAlign: 'left' }}
+            >
+              이전: {FERMAT_PAGE_META[prevEntry.id].code}. {FERMAT_PAGE_META[prevEntry.id].title}
+            </Button>
+          ) : (
+            <Box />
+          )}
+          {nextEntry && (
+            <Button
+              variant="outlined"
+              color="primary"
+              endIcon={<ArrowForwardRoundedIcon />}
+              onClick={() => navigateTo(nextEntry.id)}
+              sx={{ textAlign: 'right', ml: 'auto' }}
+            >
+              다음: {FERMAT_PAGE_META[nextEntry.id].code}. {FERMAT_PAGE_META[nextEntry.id].title}
+            </Button>
+          )}
+        </Box>
       </Box>
     </Box>
   );
@@ -164,7 +320,7 @@ export function MathProofFermatLastTheoremView() {
     >
       {isDesktop ? (
         <ResizablePanelGroup autoSaveId="fermat-chapters" sx={{ pb: 2 }}>
-          <ResizablePanel id="fermat-explorer" defaultSize="23%" minSize="175px" maxSize="38%">
+          <ResizablePanel id="fermat-explorer" defaultSize="25%" minSize="190px" maxSize="40%">
             <Box
               sx={{
                 height: '100%',
@@ -199,7 +355,7 @@ export function MathProofFermatLastTheoremView() {
             onClose={() => setExplorerOpen(false)}
             slotProps={{
               paper: {
-                sx: { width: 'min(300px, 86vw)', borderRadius: '0 12px 12px 0' },
+                sx: { width: 'min(320px, 88vw)', borderRadius: '0 12px 12px 0' },
               },
             }}
           >

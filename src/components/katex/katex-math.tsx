@@ -40,12 +40,17 @@ export function KatexMath({ math, inline = false, sx }: KatexMathProps) {
       dangerouslySetInnerHTML={{ __html: html }}
       sx={{
         py: inline ? 0 : 1,
-        px: inline ? 0.5 : 1,
-        overflowX: 'auto',
+        px: inline ? 0.25 : 1,
+        overflowX: inline ? 'visible' : 'auto',
+        overflowY: 'visible',
         maxWidth: '100%',
-        display: inline ? 'inline-block' : 'block',
+        display: inline ? 'inline' : 'block',
+        '& .katex': {
+          lineHeight: 1.35,
+        },
         '& .katex-display': {
-          my: 0.5,
+          my: 0.25,
+          py: 0.75,
           overflowX: 'auto',
           overflowY: 'hidden',
         },

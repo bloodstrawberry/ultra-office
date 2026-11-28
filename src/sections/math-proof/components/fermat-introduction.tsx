@@ -7,6 +7,8 @@ import Typography from '@mui/material/Typography';
 
 import { KatexMath } from 'src/components/katex/katex-math';
 
+import { FermatLink, FermatSubpageCards } from './fermat-navigation-context';
+
 function IntroductionSection({ title, children }: { title: string; children: ReactNode }) {
   return (
     <Stack component="section" spacing={1.25}>
@@ -81,7 +83,8 @@ export function FermatIntroduction() {
         <Typography>
           정리를 뒤집으려면 n, a, b, c를 각각 딱 하나씩 골라 조건과 등식을 모두 만족시키면 됩니다.
           반대로 정리를 증명하려면 가능한 모든 지수와 양의 정수에서 그런 조합이 불가능함을 보여야
-          합니다. 이 방정식처럼 정수 해를 묻는 식을 디오판토스 방정식이라고 부릅니다.
+          합니다. 이 방정식처럼 정수 해를 묻는 식을{' '}
+          <FermatLink to="ch-1-1">디오판토스 방정식</FermatLink>이라고 부릅니다.
         </Typography>
         <Box
           component="details"
@@ -104,9 +107,11 @@ export function FermatIntroduction() {
       <IntroductionSection title="페르마의 메모에서 와일스의 증명까지">
         <Typography>
           17세기 페르마는 디오판토스의 책 여백에 이 문제를 적고, 증명을 찾았지만 여백이 좁다고
-          덧붙였습니다. 그가 주장한 일반 증명은 전해지지 않습니다. 앤드루 와일스가 1993년에 발표한
-          증명에는 빈틈이 있었고, 리처드 테일러와 함께 이를 메운 결과가 1995년에 두 편의 논문으로
-          출판됐습니다.{' '}
+          덧붙였습니다. 그가 주장한 일반 증명은 전해지지 않고,{' '}
+          <FermatLink to="ch-3">지수 4의 무한강하법 증명</FermatLink>만 남아 있습니다. 앤드루
+          와일스가 1993년에 발표한 증명에는 빈틈이 있었고, 리처드 테일러와 함께{' '}
+          <FermatLink to="ch-10">테일러–와일스 방법</FermatLink>으로 이를 메운 결과가 1995년에 두
+          편의 논문으로 출판됐습니다.{' '}
           <Link href="https://www.maths.ox.ac.uk/node/16338">옥스퍼드대 수학연구소의 소개</Link>
           {' · '}
           <Link href="https://annals.math.princeton.edu/1995/141-3">
@@ -117,13 +122,19 @@ export function FermatIntroduction() {
 
       <IntroductionSection title="최종 증명으로 가는 길">
         <Typography>
-          먼저 지수를 줄이는 방법을 이해하면 여러 경우를 한꺼번에 다룰 수 있습니다. 현대 증명의 큰
-          흐름은 5 이상의 소수 지수에서 반례를 가정하고, 그 해로부터 프레이 곡선이라는 타원곡선을
-          만드는 것입니다. 리베의 정리를 적용하면 이 곡선은 모듈러 형식에 대응할 수 없지만, 와일스가
-          증명한 모듈러성에 따르면 대응해야 합니다. 가정에서 모순을 이끌어내 반례가 존재할 수 없다고
-          결론 내리는 귀류법입니다.
+          먼저 <FermatLink to="ch-2">지수를 줄이는 방법</FermatLink>을 이해하면 여러 경우를 한꺼번에
+          다룰 수 있습니다. 현대 증명의 큰 흐름은 5 이상의 소수 지수에서 반례를 가정하고, 그
+          해로부터 <FermatLink to="ch-8">프레이 곡선</FermatLink>이라는{' '}
+          <FermatLink to="ch-5">타원곡선</FermatLink>을 만드는 것입니다.{' '}
+          <FermatLink to="ch-9">리베의 정리</FermatLink>를 적용하면 이 곡선은{' '}
+          <FermatLink to="ch-6">모듈러 형식</FermatLink>에 대응할 수 없지만,{' '}
+          <FermatLink to="ch-11">와일스가 증명한 모듈러성</FermatLink>에 따르면 대응해야 합니다.
+          가정에서 모순을 이끌어내 반례가 존재할 수 없다고 결론 내리는{' '}
+          <FermatLink to="ch-1-1">귀류법</FermatLink>입니다.
         </Typography>
       </IntroductionSection>
+
+      <FermatSubpageCards subpageIds={['ch-1-1']} />
     </Stack>
   );
 }

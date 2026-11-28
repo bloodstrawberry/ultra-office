@@ -9,6 +9,8 @@ import Typography from '@mui/material/Typography';
 
 import { KatexMath } from 'src/components/katex/katex-math';
 
+import { FermatLink, FermatSubpageCards } from './fermat-navigation-context';
+
 const reductionExamples = [
   { exponent: 10, reducedExponent: 5, power: 2 },
   { exponent: 12, reducedExponent: 3, power: 4 },
@@ -68,11 +70,11 @@ export function FermatExponentReduction() {
             페르마 방정식의 원시해는 두 수씩 골라도 서로소입니다
           </Typography>
           <Typography>
-            <strong>두 수가 서로소</strong>라는 말은 그 두 수의 최대공약수가 1이라는 뜻입니다. 세
-            수가 <strong>쌍마다 서로소</strong>이려면 가능한 세 쌍이 모두 이 조건을 만족해야 합니다.
-            예를 들어 6, 10, 15의 최대공약수는 1이지만, 6과 10은 2를, 6과 15는 3을, 10과 15는 5를
-            함께 가집니다. 6과 10의 거듭제곱은 짝수이고 15의 거듭제곱은 홀수이므로, 이 세 수로는
-            방정식의 양변을 같게 만들 수 없습니다.
+            <FermatLink to="ch-2-1">두 수가 서로소</FermatLink>라는 말은 그 두 수의 최대공약수가
+            1이라는 뜻입니다. 세 수가 <FermatLink to="ch-2-1">쌍마다 서로소</FermatLink>이려면
+            가능한 세 쌍이 모두 이 조건을 만족해야 합니다. 예를 들어 6, 10, 15의 최대공약수는
+            1이지만, 6과 10은 2를, 6과 15는 3을, 10과 15는 5를 함께 가집니다. 6과 10의 거듭제곱은
+            짝수이고 15의 거듭제곱은 홀수이므로, 이 세 수로는 방정식의 양변을 같게 만들 수 없습니다.
           </Typography>
 
           <Stack component="section" spacing={1.25}>
@@ -81,7 +83,8 @@ export function FermatExponentReduction() {
             </Typography>
             <Typography>
               <strong>앞에서 얻은 결론.</strong> 최대공약수로 나눠 얻은 세 양의 정수를 이 증명에서는
-              다시 a, b, c라고 부릅니다. 이 세 수는 방정식을 만족하고, 세 수의 최대공약수는 이미
+              다시 a, b, c라고 부릅니다. 이 세 수는 방정식을 만족하고, 세 수의 최대공약수(기호로{' '}
+              <FermatLink to="ch-0">gcd</FermatLink>, 영어 Greatest Common Divisor의 약자)는 이미
               1입니다.
             </Typography>
             <KatexMath math={'a^n+b^n=c^n,\\quad \\gcd(a,b,c)=1'} />
@@ -107,7 +110,8 @@ export function FermatExponentReduction() {
             />
             <Typography>
               마지막 줄에서 cⁿ은 p의 배수입니다. 거듭제곱의 밑은 반복해서 곱하는 수이므로, cⁿ의 밑은
-              c입니다. c에 소인수 p가 없다면 c를 아무리 곱해도 p가 새로 생기지 않습니다. 따라서{' '}
+              c입니다. <FermatLink to="ch-2-1">산술의 기본정리와 유클리드 보조정리</FermatLink>에
+              따라 c에 소인수 p가 없다면 c를 아무리 곱해도 p가 새로 생기지 않습니다. 따라서{' '}
               <strong>c도 p의 배수</strong>입니다.
             </Typography>
             <Typography>
@@ -392,7 +396,12 @@ export function FermatExponentReduction() {
         </Typography>
       </Box>
 
-      <Typography>3장에서는 무한강하법으로 지수 4에서 해가 없음을 증명합니다.</Typography>
+      <FermatSubpageCards subpageIds={['ch-2-1']} />
+
+      <Typography>
+        <FermatLink to="ch-3">3장</FermatLink>에서는 <FermatLink to="ch-3-2">무한강하법</FermatLink>
+        으로 지수 4에서 해가 없음을 증명합니다.
+      </Typography>
     </Stack>
   );
 }
