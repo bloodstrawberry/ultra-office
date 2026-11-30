@@ -443,10 +443,20 @@ export const TOOL_METADATA_MAP: Record<
   },
 
   // 수학 증명
+  [paths.mathProof.basicMath]: {
+    description: '대한민국 초등·중등·고등학교 전 교육과정 핵심 수학 개념·공식 및 증명 원리 체계적 총정리',
+    tag: '기초수학',
+    badgeColor: 'primary',
+  },
   [paths.mathProof.hadwigerNelson]: {
     description: '평면 색칠 문제의 2~5색 반례와 7색 타일링, 6색 패턴 실험',
     tag: '수학 증명',
     badgeColor: 'secondary',
+  },
+  [paths.mathProof.fourColor]: {
+    description: '평면 그래프와 지도 4색 정리 및 대화형 인터랙티브 국가 색칠 검증',
+    tag: '수학 증명',
+    badgeColor: 'info',
   },
   [paths.mathProof.fermatLastTheorem]: {
     description: '피타고라스 수에서 출발해 페르마의 마지막 정리와 증명의 흐름을 살펴봅니다.',

@@ -48,6 +48,8 @@ export const paths = {
   morse: '/morse',
   classicSearch: '/classic-search',
   mathProof: {
+    root: '/math-proof/basic-math',
+    basicMath: '/math-proof/basic-math',
     hadwigerNelson: '/math-proof/hadwiger-nelson',
     fourColor: '/math-proof/four-color',
     fermatLastTheorem: '/math-proof/fermat-last-theorem',
