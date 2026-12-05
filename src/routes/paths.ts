@@ -2,6 +2,8 @@
 
 // ----------------------------------------------------------------------
 
+const PROVED_THEOREMS_PATH = '/math-proof/proved-theorems';
+
 export const paths = {
   page403: '/error/403',
   page404: '/error/404',
@@ -53,6 +55,8 @@ export const paths = {
     hadwigerNelson: '/math-proof/hadwiger-nelson',
     fourColor: '/math-proof/four-color',
     problemLab: '/math-proof/problem-lab',
+    provedTheorems: PROVED_THEOREMS_PATH,
+    provedTheorem: (slug: string) => `${PROVED_THEOREMS_PATH}/${slug}`,
     fermatLastTheorem: '/math-proof/fermat-last-theorem',
   },
   stockChart: '/stock-chart',

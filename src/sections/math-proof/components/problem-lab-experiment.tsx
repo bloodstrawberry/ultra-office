@@ -25,7 +25,13 @@ type Mode = 'single' | 'range';
 const format = new Intl.NumberFormat('ko-KR');
 const numericInput = { htmlInput: { inputMode: 'numeric' as const } };
 
-export function ProblemLabExperiment({ problemId }: { problemId: MathProblemId }) {
+export function ProblemLabExperiment({
+  problemId,
+  embedded = false,
+}: {
+  problemId: MathProblemId;
+  embedded?: boolean;
+}) {
   const problem: MathProblem = MATH_PROBLEMS[problemId];
   const parity = problem.min % 2 === 0 ? '짝수' : '홀수';
   const [mode, setMode] = useState<Mode>('single');
@@ -99,27 +105,31 @@ export function ProblemLabExperiment({ problemId }: { problemId: MathProblemId }
           <Stack spacing={1}>
             <Typography
               id={`problem-title-${problemId}`}
-              component="h2"
+              component={embedded ? 'h3' : 'h2'}
               variant="h5"
               sx={{ wordBreak: 'keep-all' }}
             >
-              {problem.title}
+              {embedded ? '입력값과 검사 범위' : problem.title}
             </Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ wordBreak: 'keep-all' }}>
-              {problem.question}
-            </Typography>
-            <Typography
-              sx={{
-                bgcolor: 'action.hover',
-                px: 1.5,
-                py: 1,
-                borderRadius: 1.5,
-                fontFamily: 'monospace',
-                overflowWrap: 'anywhere',
-              }}
-            >
-              {problem.rule}
-            </Typography>
+            {!embedded && (
+              <>
+                <Typography variant="body2" color="text.secondary" sx={{ wordBreak: 'keep-all' }}>
+                  {problem.question}
+                </Typography>
+                <Typography
+                  sx={{
+                    bgcolor: 'action.hover',
+                    px: 1.5,
+                    py: 1,
+                    borderRadius: 1.5,
+                    fontFamily: 'monospace',
+                    overflowWrap: 'anywhere',
+                  }}
+                >
+                  {problem.rule}
+                </Typography>
+              </>
+            )}
           </Stack>
 
           <Divider />
@@ -203,34 +213,31 @@ export function ProblemLabExperiment({ problemId }: { problemId: MathProblemId }
             )}
           </Stack>
 
-          <Stack spacing={0.75}>
-            {problem.experimentNote && (
-              <Typography variant="body2" color="text.secondary">
-                {problem.experimentNote}
-              </Typography>
-            )}
-            {problem.proof ? (
-              <>
-                <Typography variant="subtitle2">증명 아이디어</Typography>
-                <Typography color="text.secondary" variant="body2">
-                  {problem.proof}
+          {(!embedded || problem.experimentNote) && (
+            <Stack spacing={0.75}>
+              {problem.experimentNote && (
+                <Typography variant="body2" color="text.secondary">
+                  {problem.experimentNote}
                 </Typography>
-              </>
-            ) : (
-              <Typography color="text.secondary" variant="body2">
-                실험 결과는 입력한 값과 화면에 표시된 탐색 범위에 해당합니다.
-              </Typography>
-            )}
-            <Link
-              href={problem.source}
-              target="_blank"
-              rel="noopener noreferrer"
-              variant="body2"
-              sx={{ alignSelf: 'start' }}
-            >
-              {problem.proof ? '정리와 증명 자료 ↗' : '문제 해설 ↗'}
-            </Link>
-          </Stack>
+              )}
+              {!embedded && (
+                <>
+                  <Typography color="text.secondary" variant="body2">
+                    실험 결과는 입력한 값과 화면에 표시된 탐색 범위에 해당합니다.
+                  </Typography>
+                  <Link
+                    href={problem.source}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    variant="body2"
+                    sx={{ alignSelf: 'start' }}
+                  >
+                    문제 해설 ↗
+                  </Link>
+                </>
+              )}
+            </Stack>
+          )}
         </Stack>
       </Card>
 

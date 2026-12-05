@@ -279,8 +279,7 @@ export const ADDITIONAL_MATH_PROBLEMS = {
     min: 1,
     max: 10000,
     stride: 1,
-    source:
-      'https://math.dartmouth.edu/~stevefan/papers/On%20Geometric%20Proofs%20of%20Theorems%20on%20Sums%20of%20Squares.pdf#page=6',
+    source: 'https://www.pollack-math.net/NABDofficial.pdf#page=147',
     proof:
       '제곱수의 나머지를 4와 8을 기준으로 비교하면 제외되는 형태를 얻습니다. 나머지 수가 모두 표현된다는 방향이 정리의 더 어려운 부분입니다.',
   },
@@ -327,7 +326,7 @@ export const ADDITIONAL_MATH_PROBLEMS = {
     min: 2,
     max: 100000,
     stride: 1,
-    source: 'https://mathworld.wolfram.com/CatalansConjecture.html',
+    source: 'https://link.springer.com/book/10.1007/978-1-84800-185-5',
     proof:
       '미하일레스쿠의 증명은 원분체와 단위원의 성질로 이웃한 두 거듭제곱에 강한 제약을 줍니다.',
   },
@@ -377,7 +376,7 @@ export const ADDITIONAL_MATH_PROBLEMS = {
     min: 1,
     max: 120,
     stride: 1,
-    source: 'https://mathworld.wolfram.com/PicksTheorem.html',
+    source: 'https://www.math.ucdavis.edu/~latte/background/countingLecture/pick/pick/',
     proof:
       '격자 다각형을 가장 작은 격자 삼각형들로 나눠 넓이와 점 개수가 분할에 따라 어떻게 더해지는지 비교합니다.',
     experimentNote: '높이가 n + 2인 직각삼각형에서 내부와 경계의 격자점을 직접 셉니다.',

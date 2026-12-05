@@ -1,4 +1,4 @@
-import type { MathProblemId } from '../data/problem-lab';
+import type { OpenProblemId } from '../data/problem-lab';
 
 import { useState } from 'react';
 
@@ -10,32 +10,22 @@ import MenuItem from '@mui/material/MenuItem';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 
-import { MATH_PROBLEMS } from '../data/problem-lab';
+import { MATH_PROBLEMS, OPEN_PROBLEM_IDS } from '../data/problem-lab';
 
-const problemIds = Object.keys(MATH_PROBLEMS) as MathProblemId[];
-const provedCount = problemIds.filter((id) => 'proof' in MATH_PROBLEMS[id]).length;
-const categories = Array.from(new Set(problemIds.map((id) => MATH_PROBLEMS[id].category)));
-const statusFilters = [
-  { id: 'all', label: `전체 ${problemIds.length}` },
-  { id: 'open', label: `미해결 ${problemIds.length - provedCount}` },
-  { id: 'proved', label: `증명 완료 ${provedCount}` },
-] as const;
+const categories = Array.from(new Set(OPEN_PROBLEM_IDS.map((id) => MATH_PROBLEMS[id].category)));
 
 export function ProblemLabCatalog({
   problemId,
   onSelect,
 }: {
-  problemId: MathProblemId;
-  onSelect: (id: MathProblemId) => void;
+  problemId: OpenProblemId;
+  onSelect: (id: OpenProblemId) => void;
 }) {
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('');
-  const [status, setStatus] = useState<(typeof statusFilters)[number]['id']>('all');
   const terms = query.toLowerCase().trim().split(/\s+/);
-  const visible = problemIds.filter((id) => {
+  const visible = OPEN_PROBLEM_IDS.filter((id) => {
     const problem = MATH_PROBLEMS[id];
-    const proved = 'proof' in problem;
-    if (status !== 'all' && proved !== (status === 'proved')) return false;
     if (category && problem.category !== category) return false;
     const searchable = [problem.title, problem.category, problem.question, problem.rule]
       .join(' ')
@@ -74,19 +64,6 @@ export function ProblemLabCatalog({
               </MenuItem>
             ))}
           </TextField>
-          <Stack direction="row" gap={0.75} flexWrap="wrap" role="group" aria-label="증명 상태">
-            {statusFilters.map((filter) => (
-              <Button
-                key={filter.id}
-                size="small"
-                variant={status === filter.id ? 'soft' : 'text'}
-                aria-pressed={status === filter.id}
-                onClick={() => setStatus(filter.id)}
-              >
-                {filter.label}
-              </Button>
-            ))}
-          </Stack>
         </Stack>
 
         <Typography color="text.secondary" variant="caption" role="status">
@@ -118,7 +95,6 @@ export function ProblemLabCatalog({
           >
             {visible.map((id) => {
               const problem = MATH_PROBLEMS[id];
-              const proved = 'proof' in problem;
               return (
                 <Box component="li" key={id}>
                   <Button
@@ -145,12 +121,8 @@ export function ProblemLabCatalog({
                       >
                         {problem.title}
                       </Typography>
-                      <Typography
-                        component="span"
-                        variant="caption"
-                        color={proved ? 'success.dark' : 'text.secondary'}
-                      >
-                        {proved ? '증명 완료' : '미해결'} · {problem.category}
+                      <Typography component="span" variant="caption" color="text.secondary">
+                        {problem.category}
                       </Typography>
                     </Stack>
                   </Button>

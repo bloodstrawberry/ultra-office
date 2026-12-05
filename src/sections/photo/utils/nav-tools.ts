@@ -459,9 +459,14 @@ export const TOOL_METADATA_MAP: Record<
     badgeColor: 'info',
   },
   [paths.mathProof.problemLab]: {
-    description: '미해결 추측과 증명된 정리의 개별 사례 및 숫자 범위 실험',
+    description: '미해결 수학 문제의 개별 사례 및 숫자 범위 실험',
     tag: '수학 증명',
     badgeColor: 'info',
+  },
+  [paths.mathProof.provedTheorems]: {
+    description: '증명된 수학 정리의 기초 개념, 장별 증명 해설과 계산 실험',
+    tag: '수학 증명',
+    badgeColor: 'secondary',
   },
   [paths.mathProof.fermatLastTheorem]: {
     description: '피타고라스 수에서 출발해 페르마의 마지막 정리와 증명의 흐름을 살펴봅니다.',

@@ -94,3 +94,13 @@ export const MATH_PROBLEMS = {
 } satisfies Record<string, MathProblem>;
 
 export type MathProblemId = keyof typeof MATH_PROBLEMS;
+
+export type ProvedProblemId = {
+  [Id in MathProblemId]: (typeof MATH_PROBLEMS)[Id] extends { proof: string } ? Id : never;
+}[MathProblemId];
+
+export type OpenProblemId = Exclude<MathProblemId, ProvedProblemId>;
+
+export const OPEN_PROBLEM_IDS = (Object.keys(MATH_PROBLEMS) as MathProblemId[]).filter(
+  (id): id is OpenProblemId => !('proof' in MATH_PROBLEMS[id])
+);

@@ -152,7 +152,16 @@ export function MathProofBasicMathView() {
                   variant="outlined"
                   sx={{ color: '#e7e2fa', borderColor: 'rgba(255,255,255,0.3)', '&:hover': { borderColor: '#fff' } }}
                 >
-                  수학 문제 실험실 →
+                  미해결 문제 실험실 →
+                </Button>
+                <Button
+                  component={RouterLink}
+                  href={paths.mathProof.provedTheorems}
+                  size="small"
+                  variant="outlined"
+                  sx={{ color: '#e7e2fa', borderColor: 'rgba(255,255,255,0.3)', '&:hover': { borderColor: '#fff' } }}
+                >
+                  증명된 정리 →
                 </Button>
                 <Button
                   component={RouterLink}
