@@ -58,7 +58,7 @@ export function MathProofProblemLabView() {
             </Button>
           </Box>
 
-          <ProblemLabCatalog problemId={problemId} onSelect={setProblemId} />
+          <ProblemLabCatalog selection={{ problemId, onSelect: setProblemId }} />
           <ProblemLabExperiment key={problemId} problemId={problemId} />
         </Stack>
       </Box>

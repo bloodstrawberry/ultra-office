@@ -28,9 +28,11 @@ const numericInput = { htmlInput: { inputMode: 'numeric' as const } };
 export function ProblemLabExperiment({
   problemId,
   embedded = false,
+  standalone = false,
 }: {
   problemId: MathProblemId;
   embedded?: boolean;
+  standalone?: boolean;
 }) {
   const problem: MathProblem = MATH_PROBLEMS[problemId];
   const parity = problem.min % 2 === 0 ? '짝수' : '홀수';
@@ -105,8 +107,8 @@ export function ProblemLabExperiment({
           <Stack spacing={1}>
             <Typography
               id={`problem-title-${problemId}`}
-              component={embedded ? 'h3' : 'h2'}
-              variant="h5"
+              component={standalone ? 'h1' : embedded ? 'h3' : 'h2'}
+              variant={standalone ? 'h4' : 'h5'}
               sx={{ wordBreak: 'keep-all' }}
             >
               {embedded ? '입력값과 검사 범위' : problem.title}

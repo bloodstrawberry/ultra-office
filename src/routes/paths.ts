@@ -3,6 +3,7 @@
 // ----------------------------------------------------------------------
 
 const PROVED_THEOREMS_PATH = '/math-proof/proved-theorems';
+const MATH_CHALLENGES_PATH = '/math-challenges';
 
 export const paths = {
   page403: '/error/403',
@@ -50,14 +51,19 @@ export const paths = {
   morse: '/morse',
   classicSearch: '/classic-search',
   mathProof: {
-    root: '/math-proof/basic-math',
+    root: '/math-proof',
     basicMath: '/math-proof/basic-math',
+    leanCode: '/math-proof/lean-code',
     hadwigerNelson: '/math-proof/hadwiger-nelson',
     fourColor: '/math-proof/four-color',
     problemLab: '/math-proof/problem-lab',
     provedTheorems: PROVED_THEOREMS_PATH,
     provedTheorem: (slug: string) => `${PROVED_THEOREMS_PATH}/${slug}`,
     fermatLastTheorem: '/math-proof/fermat-last-theorem',
+  },
+  mathChallenges: {
+    root: MATH_CHALLENGES_PATH,
+    problem: (slug: string) => `${MATH_CHALLENGES_PATH}/${slug}`,
   },
   stockChart: '/stock-chart',
   braille: '/braille',

@@ -2,9 +2,21 @@
 
 import { useMemo, useSyncExternalStore } from 'react';
 
+import { paths } from 'src/routes/paths';
+
 const STORAGE_KEY = 'ultra-office:tool-favorites';
 const CHANGE_EVENT = 'ultra-office:tool-favorites-change';
 const EMPTY_SNAPSHOT = '[]';
+
+const movedToolPaths = new Map([
+  [paths.mathProof.problemLab, paths.mathChallenges.root],
+  [paths.mathProof.hadwigerNelson, paths.mathChallenges.problem('hadwiger-nelson')],
+  [paths.mathProof.fourColor, paths.mathProof.provedTheorem('four-color-theorem')],
+]);
+
+function resolveFavoritePath(path: string) {
+  return movedToolPaths.get(path) ?? path;
+}
 
 function subscribe(callback: () => void) {
   window.addEventListener(CHANGE_EVENT, callback);
@@ -26,9 +38,9 @@ function getServerSnapshot() {
 function parseFavorites(snapshot: string): string[] {
   try {
     const value: unknown = JSON.parse(snapshot);
-    return Array.isArray(value)
-      ? value.filter((item): item is string => typeof item === 'string')
-      : [];
+    if (!Array.isArray(value)) return [];
+    const validPaths = value.filter((item): item is string => typeof item === 'string');
+    return Array.from(new Set(validPaths.map(resolveFavoritePath)));
   } catch {
     return [];
   }
@@ -40,9 +52,10 @@ export function useToolFavorites() {
 
   const toggleFavorite = (path: string) => {
     const current = parseFavorites(getSnapshot());
-    const next = current.includes(path)
-      ? current.filter((item) => item !== path)
-      : [...current, path];
+    const favoritePath = resolveFavoritePath(path);
+    const next = current.includes(favoritePath)
+      ? current.filter((item) => item !== favoritePath)
+      : [...current, favoritePath];
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
     window.dispatchEvent(new Event(CHANGE_EVENT));
   };

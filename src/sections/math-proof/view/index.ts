@@ -1,3 +1,4 @@
+export * from './math-proof-lean-code-view';
 export * from './math-proof-basic-math-view';
 export * from './math-proof-four-color-view';
 export * from './math-proof-problem-lab-view';

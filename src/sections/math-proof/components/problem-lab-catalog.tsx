@@ -10,22 +10,21 @@ import MenuItem from '@mui/material/MenuItem';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 
-import { MATH_PROBLEMS, OPEN_PROBLEM_IDS } from '../data/problem-lab';
+import { RouterLink } from 'src/routes/components';
 
-const categories = Array.from(new Set(OPEN_PROBLEM_IDS.map((id) => MATH_PROBLEMS[id].category)));
+import { MATH_CHALLENGES } from 'src/sections/math-challenges/data/math-challenges';
+
+const categories = Array.from(new Set(MATH_CHALLENGES.map(({ category }) => category)));
 
 export function ProblemLabCatalog({
-  problemId,
-  onSelect,
+  selection,
 }: {
-  problemId: OpenProblemId;
-  onSelect: (id: OpenProblemId) => void;
+  selection?: { problemId: OpenProblemId; onSelect: (id: OpenProblemId) => void };
 }) {
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('');
   const terms = query.toLowerCase().trim().split(/\s+/);
-  const visible = OPEN_PROBLEM_IDS.filter((id) => {
-    const problem = MATH_PROBLEMS[id];
+  const visible = MATH_CHALLENGES.filter((problem) => {
     if (category && problem.category !== category) return false;
     const searchable = [problem.title, problem.category, problem.question, problem.rule]
       .join(' ')
@@ -89,20 +88,24 @@ export function ProblemLabCatalog({
                 lg: 'repeat(4, minmax(0, 1fr))',
               },
               gap: 0.75,
-              maxHeight: { xs: 170, md: 200 },
-              overflowY: 'auto',
+              maxHeight: selection ? { xs: 170, md: 200 } : undefined,
+              overflowY: selection ? 'auto' : undefined,
             }}
           >
-            {visible.map((id) => {
-              const problem = MATH_PROBLEMS[id];
+            {visible.map(({ id, title, category: topic, path }) => {
+              const selected = selection?.problemId === id;
+              const onClick =
+                selection && id !== 'hadwigerNelson' ? () => selection.onSelect(id) : undefined;
               return (
                 <Box component="li" key={id}>
                   <Button
-                    onClick={() => onSelect(id)}
-                    aria-pressed={id === problemId}
-                    aria-controls={id === problemId ? `problem-panel-${id}` : undefined}
-                    color={id === problemId ? 'primary' : 'inherit'}
-                    variant={id === problemId ? 'soft' : 'outlined'}
+                    component={onClick ? 'button' : RouterLink}
+                    href={onClick ? undefined : path}
+                    onClick={onClick}
+                    aria-pressed={onClick ? selected : undefined}
+                    aria-controls={selected ? `problem-panel-${id}` : undefined}
+                    color={selected ? 'primary' : 'inherit'}
+                    variant={selected ? 'soft' : 'outlined'}
                     fullWidth
                     sx={{
                       minHeight: 55,
@@ -119,10 +122,10 @@ export function ProblemLabCatalog({
                         variant="subtitle2"
                         sx={{ wordBreak: 'keep-all', overflowWrap: 'anywhere' }}
                       >
-                        {problem.title}
+                        {title}
                       </Typography>
                       <Typography component="span" variant="caption" color="text.secondary">
-                        {problem.category}
+                        {topic}
                       </Typography>
                     </Stack>
                   </Button>

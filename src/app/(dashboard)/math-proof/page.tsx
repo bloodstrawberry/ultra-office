@@ -2,13 +2,13 @@ import type { Metadata } from 'next';
 
 import { CONFIG } from 'src/global-config';
 
-import { MathProofBasicMathView } from 'src/sections/math-proof/view';
+import { MathProofProvedTheoremsView } from 'src/sections/math-proof/view/math-proof-proved-theorems-view';
 
 export const metadata: Metadata = {
   title: `수학 증명 | ${CONFIG.appName}`,
-  description: '수학 증명 도메인 및 대한민국 초·중·고 기초수학 총정리',
+  description: '증명된 수학 정리를 골라 예시와 증명을 장별로 살펴봅니다.',
 };
 
 export default function Page() {
-  return <MathProofBasicMathView />;
+  return <MathProofProvedTheoremsView />;
 }

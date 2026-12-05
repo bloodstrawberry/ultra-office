@@ -22,7 +22,10 @@ import AccountTreeRoundedIcon from '@mui/icons-material/AccountTreeRounded';
 
 import { paths } from 'src/routes/paths';
 import { RouterLink } from 'src/routes/components';
+
 import { DashboardContent } from 'src/layouts/dashboard';
+
+import { HADWIGER_NELSON_PATH } from 'src/sections/math-challenges/data/math-challenges';
 
 import { BasicMathCard } from '../components/basic-math-card';
 import { BasicMathDetailDialog } from '../components/basic-math-detail-dialog';
@@ -107,7 +110,7 @@ export function MathProofBasicMathView() {
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, color: '#cdc1fb' }}>
                 <AccountTreeRoundedIcon fontSize="small" aria-hidden="true" />
                 <Typography fontWeight={700} variant="body2">
-                  수학 증명 · 기초수학
+                  기초수학
                 </Typography>
               </Box>
               <Typography
@@ -129,7 +132,7 @@ export function MathProofBasicMathView() {
               <Stack direction="row" spacing={1} flexWrap="wrap" sx={{ pt: 1, gap: 1 }}>
                 <Button
                   component={RouterLink}
-                  href={paths.mathProof.hadwigerNelson}
+                  href={HADWIGER_NELSON_PATH}
                   size="small"
                   variant="outlined"
                   sx={{ color: '#e7e2fa', borderColor: 'rgba(255,255,255,0.3)', '&:hover': { borderColor: '#fff' } }}
@@ -147,12 +150,12 @@ export function MathProofBasicMathView() {
                 </Button>
                 <Button
                   component={RouterLink}
-                  href={paths.mathProof.problemLab}
+                  href={paths.mathChallenges.root}
                   size="small"
                   variant="outlined"
                   sx={{ color: '#e7e2fa', borderColor: 'rgba(255,255,255,0.3)', '&:hover': { borderColor: '#fff' } }}
                 >
-                  미해결 문제 실험실 →
+                  수학 난제 →
                 </Button>
                 <Button
                   component={RouterLink}
@@ -519,7 +522,7 @@ export function MathProofBasicMathView() {
 
                 <Box sx={{ textAlign: 'center', color: 'text.secondary' }}>↓</Box>
 
-                {/* 4단계: 수학 증명 */}
+                {/* 4단계: 수학 증명과 난제 */}
                 <Box
                   sx={{
                     p: 2.5,
@@ -531,7 +534,7 @@ export function MathProofBasicMathView() {
                   }}
                 >
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
-                    <Chip label="4단계: 최고봉 수학 증명 (Grand Mathematical Proofs)" color="warning" size="small" />
+                    <Chip label="4단계: 수학 증명과 난제" color="warning" size="small" />
                     <Typography variant="subtitle1" sx={{ fontWeight: 800 }}>
                       귀류법, 무한 강하법, 4색 문제, Hadwiger-Nelson, 페르마의 마지막 정리
                     </Typography>
@@ -561,7 +564,7 @@ export function MathProofBasicMathView() {
                     </Button>
                     <Button
                       component={RouterLink}
-                      href={paths.mathProof.hadwigerNelson}
+                      href={HADWIGER_NELSON_PATH}
                       variant="contained"
                       color="primary"
                       size="small"

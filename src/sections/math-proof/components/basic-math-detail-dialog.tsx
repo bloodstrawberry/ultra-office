@@ -21,6 +21,8 @@ import AutoStoriesRoundedIcon from '@mui/icons-material/AutoStoriesRounded';
 import { paths } from 'src/routes/paths';
 import { RouterLink } from 'src/routes/components';
 
+import { HADWIGER_NELSON_PATH } from 'src/sections/math-challenges/data/math-challenges';
+
 import { KatexMath } from 'src/components/katex/katex-math';
 
 interface BasicMathDetailDialogProps {
@@ -184,7 +186,7 @@ export function BasicMathDetailDialog({ item, open, onClose }: BasicMathDetailDi
               sx={{ display: 'flex', alignItems: 'center', gap: 1, color: 'secondary.dark', mb: 0.5 }}
             >
               <AccountTreeRoundedIcon fontSize="small" />
-              고등 수학 증명 도메인과의 연계
+              연결되는 정리와 난제
             </Typography>
             <Typography variant="body2" sx={{ color: 'text.primary', lineHeight: 1.6, mb: 1.5 }}>
               {item.proofConnection}
@@ -211,7 +213,7 @@ export function BasicMathDetailDialog({ item, open, onClose }: BasicMathDetailDi
               </Button>
               <Button
                 component={RouterLink}
-                href={paths.mathProof.hadwigerNelson}
+                href={HADWIGER_NELSON_PATH}
                 size="small"
                 variant="outlined"
                 color="primary"

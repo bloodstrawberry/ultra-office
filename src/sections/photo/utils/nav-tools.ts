@@ -3,6 +3,9 @@ import type { NavSectionProps } from 'src/components/nav-section';
 
 import { paths } from 'src/routes/paths';
 
+import { MATH_CHALLENGES } from 'src/sections/math-challenges/data/math-challenges';
+import { THEOREM_SLUGS, getTheoremStudy, THEOREM_STUDY_IDS } from 'src/sections/math-proof/data/proved-theorems';
+
 // ----------------------------------------------------------------------
 
 export interface HubToolItem {
@@ -448,18 +451,13 @@ export const TOOL_METADATA_MAP: Record<
     tag: '기초수학',
     badgeColor: 'primary',
   },
-  [paths.mathProof.hadwigerNelson]: {
-    description: '평면 색칠 문제의 2~5색 반례와 7색 타일링, 6색 패턴 실험',
+  [paths.mathProof.leanCode]: {
+    description: 'Lean 4 예제를 편집하고 수학 증명의 검사 결과를 확인합니다.',
     tag: '수학 증명',
     badgeColor: 'secondary',
   },
   [paths.mathProof.fourColor]: {
     description: '평면 그래프와 지도 4색 정리 및 대화형 인터랙티브 국가 색칠 검증',
-    tag: '수학 증명',
-    badgeColor: 'info',
-  },
-  [paths.mathProof.problemLab]: {
-    description: '미해결 수학 문제의 개별 사례 및 숫자 범위 실험',
     tag: '수학 증명',
     badgeColor: 'info',
   },
@@ -473,6 +471,24 @@ export const TOOL_METADATA_MAP: Record<
     tag: '수학 증명',
     badgeColor: 'secondary',
   },
+  ...Object.fromEntries(
+    THEOREM_STUDY_IDS.map((id) => [
+      paths.mathProof.provedTheorem(THEOREM_SLUGS[id]),
+      { description: getTheoremStudy(id).question, tag: '수학 증명', badgeColor: 'secondary' as const },
+    ])
+  ),
+
+  [paths.mathChallenges.root]: {
+    description: '미해결 수학 문제를 검색하고 문제별 실험을 엽니다.',
+    tag: '수학 난제',
+    badgeColor: 'info',
+  },
+  ...Object.fromEntries(
+    MATH_CHALLENGES.map(({ path, question }) => [
+      path,
+      { description: question, tag: '수학 난제', badgeColor: 'info' as const },
+    ])
+  ),
 
   // Document & Data
   [paths.mathGraph]: {

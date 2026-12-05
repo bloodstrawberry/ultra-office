@@ -58,6 +58,9 @@ import SwapHorizontalCircleRoundedIcon from '@mui/icons-material/SwapHorizontalC
 
 import { paths } from 'src/routes/paths';
 
+import { MATH_CHALLENGES } from 'src/sections/math-challenges/data/math-challenges';
+import { THEOREM_SLUGS, getTheoremStudy, THEOREM_STUDY_IDS } from 'src/sections/math-proof/data/proved-theorems';
+
 // ----------------------------------------------------------------------
 
 const ICONS = {
@@ -402,15 +405,26 @@ export const navData: NavSectionProps['data'] = [
       },
       {
         title: '수학 증명',
-        path: paths.mathProof.basicMath,
+        path: paths.mathProof.root,
         icon: ICONS.mathGraph,
         children: [
           { title: '기초수학', path: paths.mathProof.basicMath },
-          { title: 'Hadwiger–Nelson problem', path: paths.mathProof.hadwigerNelson },
-          { title: '4색 문제', path: paths.mathProof.fourColor },
-          { title: '미해결 문제 실험실', path: paths.mathProof.problemLab },
-          { title: '증명된 정리', path: paths.mathProof.provedTheorems, deepMatch: true },
+          { title: 'Lean 코드', path: paths.mathProof.leanCode },
+          { title: '증명된 정리', path: paths.mathProof.provedTheorems },
           { title: '페르마의 마지막 정리', path: paths.mathProof.fermatLastTheorem },
+          ...THEOREM_STUDY_IDS.map((id) => ({
+            title: getTheoremStudy(id).title,
+            path: paths.mathProof.provedTheorem(THEOREM_SLUGS[id]),
+          })),
+        ],
+      },
+      {
+        title: '수학 난제',
+        path: paths.mathChallenges.root,
+        icon: ICONS.puzzle,
+        children: [
+          { title: '난제 목록', path: paths.mathChallenges.root },
+          ...MATH_CHALLENGES.map(({ title, path }) => ({ title, path })),
         ],
       },
     ],

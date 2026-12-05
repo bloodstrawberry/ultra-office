@@ -5,9 +5,13 @@ import { useState } from 'react';
 import Box from '@mui/material/Box';
 import Tab from '@mui/material/Tab';
 import Tabs from '@mui/material/Tabs';
+import Link from '@mui/material/Link';
 import Divider from '@mui/material/Divider';
 import Typography from '@mui/material/Typography';
 import AccountTreeRoundedIcon from '@mui/icons-material/AccountTreeRounded';
+
+import { paths } from 'src/routes/paths';
+import { RouterLink } from 'src/routes/components';
 
 import { DashboardContent } from 'src/layouts/dashboard';
 
@@ -78,9 +82,9 @@ export function MathProofHadwigerNelsonView() {
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.25 }}>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, color: '#cdc1fb' }}>
                 <AccountTreeRoundedIcon fontSize="small" aria-hidden="true" />
-                <Typography fontWeight={700} variant="body2">
-                  수학 증명
-                </Typography>
+                <Link component={RouterLink} href={paths.mathChallenges.root} color="inherit" fontWeight={700} variant="body2">
+                  수학 난제
+                </Link>
               </Box>
               <Typography
                 component="h1"
