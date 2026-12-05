@@ -8,14 +8,13 @@ import Typography from '@mui/material/Typography';
 import ToggleButton from '@mui/material/ToggleButton';
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 
-import { HexBoard } from './hex-board';
 import { useProofWorkspace } from './proof-workspace';
+import { HexBoard, hexBoardBounds } from './hex-board';
 import { useSvgPanZoom } from '../hooks/use-svg-pan-zoom';
 import { useColorHotkeys } from '../hooks/use-color-hotkeys';
 import {
   PaperLink,
   ProofFigure,
-  graphBounds,
   ColorPalette,
   SelectionInsightCard,
   CompactProofGuideBar,
@@ -47,7 +46,7 @@ export function SevenColorExample({ isActive }: SevenColorExampleProps) {
   const [overrides, setOverrides] = useState<Record<string, number>>({});
   const [showFullGuideInZoom, setShowFullGuideInZoom] = useState(false);
 
-  const baseBounds = useMemo(() => graphBounds(boardCells.map(hexCenter), HEX_RADIUS + 0.2), []);
+  const baseBounds = useMemo(() => hexBoardBounds(boardCells), []);
 
   const panZoom = useSvgPanZoom({
     baseViewBox: baseBounds,
@@ -175,7 +174,7 @@ export function SevenColorExample({ isActive }: SevenColorExampleProps) {
           label="7색 정육각형 타일링"
           caption={
             expanded
-              ? '타일을 누르면 거리 1 띠 영역이 표시돼요. Ctrl + 마우스 휠로 확대/축소하고 드래그해 살펴보세요.'
+              ? '타일을 누르면 중심에서 거리 1인 원 둘레가 실선으로 표시돼요. Ctrl + 마우스 휠로 확대/축소하고 드래그해 살펴보세요.'
               : hasSelectedConflict
                 ? '바꾼 색이 거리 1 띠 영역 안의 같은 색 타일과 바로 충돌해요!'
                 : inside
@@ -222,8 +221,8 @@ export function SevenColorExample({ isActive }: SevenColorExampleProps) {
           </Typography>
           <Typography color="text.secondary">
             중심에서 꼭짓점까지 거리가 0.4인 정육각형을 격자 좌표 (q, r)에 두고, q + 3r을 7로 나눈
-            나머지로 색을 정해요. 아무 타일이나 눌러 거리 1 영역을 확인하고 1~7번 키로 색을 바꿔
-            테스트해 보세요.
+            나머지로 색을 정해요. 타일을 누르면 중심에서 거리 1인 원 둘레가 실선으로 표시돼요.
+            1~7번 키로 선택한 타일의 색을 바꿔 보세요.
           </Typography>
 
           <SelectionInsightCard

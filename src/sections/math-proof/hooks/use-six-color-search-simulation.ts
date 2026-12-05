@@ -181,6 +181,7 @@ export function useSixColorSearchSimulation({
       engine.tileIndex = tileIndex - 1;
       const prevTile = tiles[engine.tileIndex];
       setCurrentTile(prevTile);
+      onHighlightTile?.(prevTile);
       setCurrentColor(engine.assignedColors[engine.tileIndex]);
       setConflictPair(null);
       setStatusMessage(

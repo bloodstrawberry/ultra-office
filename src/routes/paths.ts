@@ -52,6 +52,7 @@ export const paths = {
     basicMath: '/math-proof/basic-math',
     hadwigerNelson: '/math-proof/hadwiger-nelson',
     fourColor: '/math-proof/four-color',
+    problemLab: '/math-proof/problem-lab',
     fermatLastTheorem: '/math-proof/fermat-last-theorem',
   },
   stockChart: '/stock-chart',

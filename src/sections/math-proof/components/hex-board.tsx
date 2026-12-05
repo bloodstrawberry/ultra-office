@@ -21,6 +21,11 @@ const vertices = Array.from({ length: 6 }, (_, i) => {
 }).join(' ');
 
 const keyOf = ([q, r]: Hex) => `${q},${r}`;
+const unitCircleRadius = 1;
+
+export function hexBoardBounds(cells: readonly Hex[]) {
+  return graphBounds(cells.map(hexCenter), unitCircleRadius + 0.2);
+}
 
 export interface HexBoardProps {
   min: number;
@@ -53,6 +58,7 @@ export function HexBoard({
   const cellKeySet = new Set(cells.map(keyOf));
   const markedKeys = new Set(marked.map(keyOf));
   const selectedKey = selectedCell ? keyOf(selectedCell) : null;
+  const selectedCenter = selectedCell ? hexCenter(selectedCell) : null;
   const selectedColor = selectedCell ? getColor(selectedCell) : UNCOLORED;
 
   const neighborCells =
@@ -69,8 +75,7 @@ export function HexBoard({
 
   const regionAccent = selectedConflictNeighbors.length > 0 ? conflictColor : distanceRegionColor;
 
-  const bounds = graphBounds(cells.map(hexCenter), HEX_RADIUS + 0.2);
-  const activeViewBox = panZoom ? panZoom.viewBox : bounds;
+  const activeViewBox = panZoom?.viewBox ?? hexBoardBounds(cells);
   const svgHandlers = panZoom ? panZoom.svgProps : {};
   const segmentColor = reference ? 'currentColor' : conflictColor;
 
@@ -193,10 +198,10 @@ export function HexBoard({
           );
         })}
 
-        {selectedCell && showDistanceOneRegion && (
+        {selectedCenter && showDistanceOneRegion && (
           <g pointerEvents="none" aria-label="선택한 타일에서 거리가 1인 영역">
             <path
-              d={hexDistanceOneRegionPath(hexCenter(selectedCell))}
+              d={hexDistanceOneRegionPath(selectedCenter)}
               fill={regionAccent}
               fillOpacity={0.15}
               fillRule="evenodd"
@@ -206,15 +211,27 @@ export function HexBoard({
               strokeDasharray="6 3"
               vectorEffect="non-scaling-stroke"
             />
+          </g>
+        )}
+
+        {selectedCenter && showDistanceOneRegion && (
+          <g
+            transform={`translate(${selectedCenter[0]},${-selectedCenter[1]})`}
+            fill="none"
+            pointerEvents="none"
+            role="img"
+            aria-label="선택한 타일 중심에서 거리가 1인 원 둘레"
+          >
             <circle
-              cx={hexCenter(selectedCell)[0]}
-              cy={-hexCenter(selectedCell)[1]}
-              r={1}
-              fill="none"
+              r={unitCircleRadius}
+              stroke="white"
+              strokeWidth={5}
+              vectorEffect="non-scaling-stroke"
+            />
+            <circle
+              r={unitCircleRadius}
               stroke={regionAccent}
-              strokeOpacity={0.45}
-              strokeWidth={1.2}
-              strokeDasharray="3 4"
+              strokeWidth={2.5}
               vectorEffect="non-scaling-stroke"
             />
           </g>
@@ -236,9 +253,9 @@ export function HexBoard({
           );
         })}
 
-        {selectedCell && (
+        {selectedCenter && (
           <g
-            transform={`translate(${hexCenter(selectedCell)[0]},${-hexCenter(selectedCell)[1]})`}
+            transform={`translate(${selectedCenter[0]},${-selectedCenter[1]})`}
             pointerEvents="none"
           >
             <polygon

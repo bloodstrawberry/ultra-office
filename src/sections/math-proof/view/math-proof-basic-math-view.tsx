@@ -147,6 +147,15 @@ export function MathProofBasicMathView() {
                 </Button>
                 <Button
                   component={RouterLink}
+                  href={paths.mathProof.problemLab}
+                  size="small"
+                  variant="outlined"
+                  sx={{ color: '#e7e2fa', borderColor: 'rgba(255,255,255,0.3)', '&:hover': { borderColor: '#fff' } }}
+                >
+                  수학 문제 실험실 →
+                </Button>
+                <Button
+                  component={RouterLink}
                   href={paths.mathProof.fermatLastTheorem}
                   size="small"
                   variant="outlined"

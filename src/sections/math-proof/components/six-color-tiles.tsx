@@ -1,6 +1,6 @@
 import type { Hex } from '../geometry';
 
-import { useMemo, useState } from 'react';
+import { useMemo, useState, useCallback } from 'react';
 
 import Box from '@mui/material/Box';
 import Alert from '@mui/material/Alert';
@@ -13,14 +13,13 @@ import PauseRoundedIcon from '@mui/icons-material/PauseRounded';
 import PlayArrowRoundedIcon from '@mui/icons-material/PlayArrowRounded';
 import RestartAltRoundedIcon from '@mui/icons-material/RestartAltRounded';
 
-import { HexBoard } from './hex-board';
 import { useProofWorkspace } from './proof-workspace';
+import { HexBoard, hexBoardBounds } from './hex-board';
 import { useSvgPanZoom } from '../hooks/use-svg-pan-zoom';
 import { useColorHotkeys } from '../hooks/use-color-hotkeys';
 import { SixColorSearchSimulationPanel } from './six-color-search-simulation-panel';
 import { hexToKey, useSixColorSearchSimulation } from '../hooks/use-six-color-search-simulation';
 import {
-  graphBounds,
   ProofFigure,
   ColorPalette,
   SelectionInsightCard,
@@ -28,9 +27,7 @@ import {
 } from './proof-graphics';
 import {
   hexPatch,
-  hexCenter,
   UNCOLORED,
-  HEX_RADIUS,
   sevenColor,
   periodIndex,
   unitWitness,
@@ -62,23 +59,18 @@ export function SixColorTiles({ isActive }: SixColorTilesProps) {
   // 6색 완전 탐색 시뮬레이션 상태
   const [simulationColors, setSimulationColors] = useState<Map<string, number>>(new Map());
 
+  const highlightSimulationTile = useCallback((tile: Hex | null) => {
+    if (tile) setSelectedCell(tile);
+  }, []);
+
   const simulation = useSixColorSearchSimulation({
-    onColorsChange: (colorsMap) => {
-      setSimulationColors(new Map(colorsMap));
-    },
-    onHighlightTile: (tile) => {
-      if (tile) {
-        setSelectedCell(tile);
-      }
-    },
+    onColorsChange: setSimulationColors,
+    onHighlightTile: highlightSimulationTile,
   });
 
   const isSimulating = simulation.isRunning || simulation.stepCount > 0;
 
-  const baseBounds = useMemo(() => {
-    const cells = hexPatch(-2, size + 1);
-    return graphBounds(cells.map(hexCenter), HEX_RADIUS + 0.2);
-  }, [size]);
+  const baseBounds = useMemo(() => hexBoardBounds(hexPatch(-2, size + 1)), [size]);
 
   const panZoom = useSvgPanZoom({
     baseViewBox: baseBounds,
@@ -102,9 +94,8 @@ export function SixColorTiles({ isActive }: SixColorTilesProps) {
     return colors[periodIndex(cell, size)];
   };
 
-  const activeSelectedCell = isSimulating ? (simulation.currentTile ?? selectedCell) : selectedCell;
-  const selectedColor = getColor(activeSelectedCell);
-  const distanceOneNeighbors = unitDistanceHexNeighbors(activeSelectedCell);
+  const selectedColor = getColor(selectedCell);
+  const distanceOneNeighbors = unitDistanceHexNeighbors(selectedCell);
 
   const availability = summarizeColorAvailability({
     colorCount: 6,
@@ -138,7 +129,7 @@ export function SixColorTiles({ isActive }: SixColorTilesProps) {
   const applyColorToSelected = (nextColor: number) => {
     setPaint(nextColor);
     setHotkeyNotice(null);
-    paintCell(activeSelectedCell, nextColor);
+    paintCell(selectedCell, nextColor);
   };
 
   useColorHotkeys({
@@ -197,7 +188,7 @@ export function SixColorTiles({ isActive }: SixColorTilesProps) {
     <>
       {isZoomedInFullscreen && (
         <CompactProofGuideBar
-          targetLabel={`타일 (${activeSelectedCell[0] + 1}, ${activeSelectedCell[1] + 1})`}
+          targetLabel={`타일 (${selectedCell[0] + 1}, ${selectedCell[1] + 1})`}
           currentColor={selectedColor}
           colorCount={6}
           availability={availability}
@@ -326,8 +317,8 @@ export function SixColorTiles({ isActive }: SixColorTilesProps) {
                 ? '증명 완료! 6색으로는 어떤 조합으로도 거리 1 충돌을 피할 수 없음이 확인되었어요.'
                 : `완전 탐색 진행 중 (스텝 ${simulation.stepCount} · 되돌아가기 ${simulation.backtrackCount}회) · ${simulation.statusMessage}`
               : expanded
-                ? '타일을 누르면 거리 1 띠 영역(점선)과 주변 18칸이 표시돼요. Ctrl + 마우스 휠로 확대/축소하고 드래그해 이동하세요.'
-                : '타일을 누르면 거리 1 띠 영역이 표시돼요. 우측 상단 "전체 화면으로 보기"에서 자유롭게 확대/이동해 보세요.'
+                ? '타일 중심에서 거리 1인 원 둘레가 실선으로 표시돼요. Ctrl + 마우스 휠로 확대/축소하고 드래그해 이동하세요.'
+                : '타일을 누르면 중심에서 거리 1인 원 둘레가 실선으로 표시돼요. 우측 상단 "전체 화면으로 보기"에서 확대하고 이동할 수 있어요.'
           }
           panZoom={expanded ? panZoom : undefined}
         >
@@ -336,7 +327,7 @@ export function SixColorTiles({ isActive }: SixColorTilesProps) {
             max={size + 1}
             editableSize={size}
             getColor={getColor}
-            selectedCell={activeSelectedCell}
+            selectedCell={selectedCell}
             onSelectCell={handleSelectCell}
             marked={activeMarked}
             segment={activeSegment}
@@ -371,7 +362,7 @@ export function SixColorTiles({ isActive }: SixColorTilesProps) {
           />
 
           <SelectionInsightCard
-            targetLabel={`타일 (${activeSelectedCell[0] + 1}, ${activeSelectedCell[1] + 1})`}
+            targetLabel={`타일 (${selectedCell[0] + 1}, ${selectedCell[1] + 1})`}
             currentColor={selectedColor}
             regionSummary={`거리 1 영역에 걸리는 타일 ${distanceOneNeighbors.length}칸`}
             availability={availability}
