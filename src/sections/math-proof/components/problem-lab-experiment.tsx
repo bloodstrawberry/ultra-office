@@ -1,5 +1,6 @@
 import type { FormEvent } from 'react';
 import type { MathProblemId } from '../data/problem-lab';
+import type { MathProblem } from '../data/problem-lab-additions';
 
 import { useState } from 'react';
 
@@ -25,7 +26,8 @@ const format = new Intl.NumberFormat('ko-KR');
 const numericInput = { htmlInput: { inputMode: 'numeric' as const } };
 
 export function ProblemLabExperiment({ problemId }: { problemId: MathProblemId }) {
-  const problem = MATH_PROBLEMS[problemId];
+  const problem: MathProblem = MATH_PROBLEMS[problemId];
+  const parity = problem.min % 2 === 0 ? '짝수' : '홀수';
   const [mode, setMode] = useState<Mode>('single');
   const [value, setValue] = useState(String(problem.examples[0]));
   const [from, setFrom] = useState(String(problem.range[0]));
@@ -60,8 +62,11 @@ export function ProblemLabExperiment({ problemId }: { problemId: MathProblemId }
       );
       return;
     }
-    if (start % problem.stride !== 0 || end % problem.stride !== 0) {
-      setError('4 이상의 짝수를 입력하세요. 범위를 검사할 때는 짝수만 확인합니다.');
+    if (
+      (start - problem.min) % problem.stride !== 0 ||
+      (end - problem.min) % problem.stride !== 0
+    ) {
+      setError(`${format.format(problem.min)} 이상의 ${parity}를 입력하세요.`);
       return;
     }
     if (start > end) {
@@ -79,9 +84,9 @@ export function ProblemLabExperiment({ problemId }: { problemId: MathProblemId }
 
   return (
     <Box
-      role="tabpanel"
+      component="section"
       id={`problem-panel-${problemId}`}
-      aria-labelledby={`problem-tab-${problemId}`}
+      aria-labelledby={`problem-title-${problemId}`}
       sx={{
         display: 'grid',
         gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'minmax(250px, 1fr) minmax(0, 1.65fr)' },
@@ -92,7 +97,12 @@ export function ProblemLabExperiment({ problemId }: { problemId: MathProblemId }
       <Card variant="outlined" sx={{ p: { xs: 2, sm: 2.5 }, minWidth: 0 }}>
         <Stack spacing={2.5}>
           <Stack spacing={1}>
-            <Typography component="h2" variant="h5" sx={{ wordBreak: 'keep-all' }}>
+            <Typography
+              id={`problem-title-${problemId}`}
+              component="h2"
+              variant="h5"
+              sx={{ wordBreak: 'keep-all' }}
+            >
               {problem.title}
             </Typography>
             <Typography variant="body2" color="text.secondary" sx={{ wordBreak: 'keep-all' }}>
@@ -164,7 +174,7 @@ export function ProblemLabExperiment({ problemId }: { problemId: MathProblemId }
 
             <Typography variant="caption" color="text.secondary">
               {format.format(problem.min)}~{format.format(problem.max)}
-              {problem.stride === 2 ? ' 사이의 짝수' : ' 사이의 정수'}
+              {problem.stride === 2 ? ` 사이의 ${parity}` : ' 사이의 정수'}
               {mode === 'range' && ` · 최대 ${MAX_CASES}개`}
             </Typography>
 
@@ -194,7 +204,12 @@ export function ProblemLabExperiment({ problemId }: { problemId: MathProblemId }
           </Stack>
 
           <Stack spacing={0.75}>
-            {'proof' in problem ? (
+            {problem.experimentNote && (
+              <Typography variant="body2" color="text.secondary">
+                {problem.experimentNote}
+              </Typography>
+            )}
+            {problem.proof ? (
               <>
                 <Typography variant="subtitle2">증명 아이디어</Typography>
                 <Typography color="text.secondary" variant="body2">
@@ -203,7 +218,7 @@ export function ProblemLabExperiment({ problemId }: { problemId: MathProblemId }
               </>
             ) : (
               <Typography color="text.secondary" variant="body2">
-                전체 추측을 증명하려면 허용되는 모든 수에 대한 논증이 필요합니다.
+                실험 결과는 입력한 값과 화면에 표시된 탐색 범위에 해당합니다.
               </Typography>
             )}
             <Link
@@ -213,7 +228,7 @@ export function ProblemLabExperiment({ problemId }: { problemId: MathProblemId }
               variant="body2"
               sx={{ alignSelf: 'start' }}
             >
-              {'proof' in problem ? '정리와 증명 자료 ↗' : '추측 해설 ↗'}
+              {problem.proof ? '정리와 증명 자료 ↗' : '문제 해설 ↗'}
             </Link>
           </Stack>
         </Stack>

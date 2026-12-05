@@ -18,6 +18,7 @@ import Typography from '@mui/material/Typography';
 import { LineChart } from '@mui/x-charts/LineChart';
 import TableContainer from '@mui/material/TableContainer';
 
+import { ProblemLabGraph } from './problem-lab-graph';
 import { COLLATZ_STEP_LIMIT } from '../utils/problem-lab-experiments';
 
 const format = new Intl.NumberFormat('ko-KR');
@@ -59,13 +60,19 @@ function RangeResults({
   const start = results[0].value;
   const end = results[results.length - 1].value;
   const matchedCount = results.filter((result) => result.matched).length;
+  const severity =
+    results[0].kind === 'observation'
+      ? 'info'
+      : matchedCount === results.length
+        ? 'success'
+        : 'warning';
 
   return (
     <Stack spacing={1.5}>
       <Typography variant="h6" component="h3">
         범위 검사 결과
       </Typography>
-      <Alert severity={matchedCount === results.length ? 'success' : 'warning'} role="status">
+      <Alert severity={severity} role="status">
         {format.format(start)}~{format.format(end)} · {format.format(results.length)}개 검사 ·{' '}
         {format.format(matchedCount)}개 조건 충족
       </Alert>
@@ -105,6 +112,8 @@ function RangeResults({
 }
 
 function describeResult(result: ExperimentCase): string {
+  if (result.kind === 'observation') return result.summary;
+
   if (!result.matched) {
     return result.kind === 'collatz'
       ? `${format.format(COLLATZ_STEP_LIMIT)}단계까지 1 미도달`
@@ -135,6 +144,31 @@ function SingleResult({ result }: { result: ExperimentCase }) {
       </Typography>
       {result.kind === 'collatz' ? (
         <CollatzResult result={result} />
+      ) : result.kind === 'observation' ? (
+        <>
+          <Alert
+            severity={result.matched ? 'success' : 'info'}
+            role="status"
+            sx={{ overflowWrap: 'anywhere' }}
+          >
+            {result.summary}
+          </Alert>
+          {result.details.length > 0 && (
+            <Box component="ul" sx={{ m: 0, pl: 2.5, overflowWrap: 'anywhere' }}>
+              {result.details.map((detail, index) => (
+                <Typography
+                  component="li"
+                  key={`${index}-${detail}`}
+                  variant="body2"
+                  sx={{ mb: 0.5 }}
+                >
+                  {detail}
+                </Typography>
+              ))}
+            </Box>
+          )}
+          {result.graph && <ProblemLabGraph graph={result.graph} />}
+        </>
       ) : result.matched ? (
         <>
           <Alert severity="success" role="status">

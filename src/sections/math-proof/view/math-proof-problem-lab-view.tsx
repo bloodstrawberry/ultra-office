@@ -5,18 +5,13 @@ import type { MathProblemId } from '../data/problem-lab';
 import { useState } from 'react';
 
 import Box from '@mui/material/Box';
-import Tab from '@mui/material/Tab';
-import Chip from '@mui/material/Chip';
-import Tabs from '@mui/material/Tabs';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 
 import { DashboardContent } from 'src/layouts/dashboard';
 
-import { MATH_PROBLEMS } from '../data/problem-lab';
+import { ProblemLabCatalog } from '../components/problem-lab-catalog';
 import { ProblemLabExperiment } from '../components/problem-lab-experiment';
-
-const problemIds = Object.keys(MATH_PROBLEMS) as MathProblemId[];
 
 export function MathProofProblemLabView() {
   const [problemId, setProblemId] = useState<MathProblemId>('collatz');
@@ -50,41 +45,7 @@ export function MathProofProblemLabView() {
             </Typography>
           </Box>
 
-          <Tabs
-            value={problemId}
-            onChange={(_, next: MathProblemId) => setProblemId(next)}
-            variant="scrollable"
-            scrollButtons="auto"
-            allowScrollButtonsMobile
-            aria-label="실험할 수학 문제"
-            sx={{ borderBottom: 1, borderColor: 'divider' }}
-          >
-            {problemIds.map((id) => {
-              const problem = MATH_PROBLEMS[id];
-              const proved = 'proof' in problem;
-              return (
-                <Tab
-                  key={id}
-                  id={`problem-tab-${id}`}
-                  aria-controls={id === problemId ? `problem-panel-${id}` : undefined}
-                  value={id}
-                  sx={{ px: 1.5, py: 1 }}
-                  label={
-                    <Stack alignItems="center" spacing={0.5}>
-                      <span>{problem.title}</span>
-                      <Chip
-                        label={proved ? '증명 완료' : '미해결'}
-                        size="small"
-                        color={proved ? 'success' : 'warning'}
-                        sx={{ height: 20, fontSize: '0.7rem' }}
-                      />
-                    </Stack>
-                  }
-                />
-              );
-            })}
-          </Tabs>
-
+          <ProblemLabCatalog problemId={problemId} onSelect={setProblemId} />
           <ProblemLabExperiment key={problemId} problemId={problemId} />
         </Stack>
       </Box>

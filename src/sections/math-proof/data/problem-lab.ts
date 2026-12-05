@@ -1,6 +1,11 @@
+import type { MathProblem } from './problem-lab-additions';
+
+import { ADDITIONAL_MATH_PROBLEMS } from './problem-lab-additions';
+
 export const MATH_PROBLEMS = {
   collatz: {
     title: '콜라츠 추측',
+    category: '정수와 수열',
     question:
       '어떤 양의 정수에서 시작해도 짝수는 2로 나누고 홀수는 3을 곱해 1을 더하는 일을 반복하면 결국 1에 도달할까요?',
     rule: '짝수 → n ÷ 2 · 홀수 → 3n + 1',
@@ -14,6 +19,7 @@ export const MATH_PROBLEMS = {
   },
   goldbach: {
     title: '골드바흐 추측',
+    category: '소수',
     question:
       '4 이상의 모든 짝수를 두 소수의 합으로 나타낼 수 있을까요? 같은 소수를 두 번 써도 됩니다.',
     rule: 'n = p + q (p, q는 소수)',
@@ -27,6 +33,7 @@ export const MATH_PROBLEMS = {
   },
   erdosStraus: {
     title: '에르되시–스트라우스 추측',
+    category: '정수와 수열',
     question:
       '2 이상의 모든 정수 n에 대해 4/n을 분자가 1인 양의 분수 세 개의 합으로 나타낼 수 있을까요?',
     rule: '4/n = 1/x + 1/y + 1/z (x, y, z는 양의 정수)',
@@ -40,6 +47,7 @@ export const MATH_PROBLEMS = {
   },
   legendre: {
     title: '르장드르 추측',
+    category: '소수',
     question: '서로 이웃한 두 제곱수 사이에는 항상 소수가 있을까요?',
     rule: 'n² < p < (n + 1)² (p는 소수)',
     inputLabel: '제곱할 정수 n',
@@ -52,6 +60,7 @@ export const MATH_PROBLEMS = {
   },
   bertrand: {
     title: '베르트랑 공준',
+    category: '소수',
     question:
       '2 이상의 정수와 그 두 배 사이에는 항상 소수가 있을까요? 체비쇼프가 이를 증명했습니다.',
     rule: 'n < p < 2n (p는 소수)',
@@ -67,6 +76,7 @@ export const MATH_PROBLEMS = {
   },
   fourSquares: {
     title: '라그랑주의 네 제곱수 정리',
+    category: '정수와 수열',
     question:
       '모든 자연수를 네 제곱수의 합으로 쓸 수 있을까요? 라그랑주는 0의 제곱을 포함하면 항상 가능함을 증명했습니다.',
     rule: 'n = a² + b² + c² + d² (a, b, c, d는 0 이상의 정수)',
@@ -80,6 +90,7 @@ export const MATH_PROBLEMS = {
       '오일러의 항등식에 따르면 네 제곱수의 합 두 개를 곱한 값도 네 제곱수의 합입니다. 따라서 각 소수에서 네 제곱수 분해가 가능함을 보이면 소인수분해로 모든 자연수에 적용할 수 있습니다.',
     source: 'https://mathworld.wolfram.com/LagrangesFour-SquareTheorem.html',
   },
-} as const;
+  ...ADDITIONAL_MATH_PROBLEMS,
+} satisfies Record<string, MathProblem>;
 
 export type MathProblemId = keyof typeof MATH_PROBLEMS;

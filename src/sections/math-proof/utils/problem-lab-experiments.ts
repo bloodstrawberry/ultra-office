@@ -1,9 +1,25 @@
 import type { MathProblemId } from '../data/problem-lab';
+import type { Observation, ObservationFactory } from './problem-lab-math';
+import type { AdditionalMathProblemId } from '../data/problem-lab-additions';
 
 import { MATH_PROBLEMS } from '../data/problem-lab';
+import { makePairSums, makePrimeSieve } from './problem-lab-math';
+import { primeExperiments } from './problem-lab-prime-experiments';
+import { integerExperiments } from './problem-lab-integer-experiments';
+import { geometryExperiments } from './problem-lab-geometry-experiments';
 
 export const MAX_CASES = 500;
 export const COLLATZ_STEP_LIMIT = 2000;
+
+const additionalExperiments: Record<AdditionalMathProblemId, ObservationFactory> = {
+  ...primeExperiments,
+  ...integerExperiments,
+  ...geometryExperiments,
+};
+
+function isAdditionalProblem(problem: MathProblemId): problem is AdditionalMathProblemId {
+  return Object.hasOwn(additionalExperiments, problem);
+}
 
 type CollatzResult = {
   kind: 'collatz';
@@ -48,7 +64,8 @@ export type ExperimentCase =
   | GoldbachResult
   | ErdosStrausResult
   | PrimeIntervalResult
-  | FourSquaresResult;
+  | FourSquaresResult
+  | Observation;
 
 export function runExperiment(
   problem: MathProblemId,
@@ -62,11 +79,18 @@ export function runExperiment(
     start < min ||
     end > max ||
     start > end ||
-    start % stride !== 0 ||
-    end % stride !== 0 ||
+    (start - min) % stride !== 0 ||
+    (end - min) % stride !== 0 ||
     (end - start) / stride >= MAX_CASES
   ) {
     throw new RangeError('Invalid experiment range');
+  }
+
+  if (isAdditionalProblem(problem)) {
+    const check = additionalExperiments[problem](end);
+    return Array.from({ length: (end - start) / stride + 1 }, (_, index) =>
+      check(start + index * stride)
+    );
   }
 
   const sieveLimit = {
@@ -78,7 +102,13 @@ export function runExperiment(
     fourSquares: 0,
   }[problem];
   const primes = makePrimeSieve(sieveLimit);
-  const squarePairs = problem === 'fourSquares' ? makeSquarePairTable(end) : [];
+  const squarePairs =
+    problem === 'fourSquares'
+      ? makePairSums(
+          Array.from({ length: Math.floor(Math.sqrt(end)) + 1 }, (_, root) => root ** 2),
+          end
+        )
+      : [];
   const single = start === end;
   const results: ExperimentCase[] = [];
 
@@ -130,20 +160,6 @@ function traceCollatz(value: number): CollatzResult {
   return { kind: 'collatz', value, matched: term === 1n, sequence, peak };
 }
 
-function makePrimeSieve(limit: number) {
-  const primes = new Uint8Array(limit + 1);
-  primes.fill(1, 2);
-
-  for (let factor = 2; factor * factor <= limit; factor += 1) {
-    if (!primes[factor]) continue;
-    for (let composite = factor * factor; composite <= limit; composite += factor) {
-      primes[composite] = 0;
-    }
-  }
-
-  return primes;
-}
-
 function findGoldbachPairs(value: number, primes: Uint8Array, findAll: boolean) {
   const pairs: [number, number][] = [];
   for (let first = 2; first <= value / 2; first += 1) {
@@ -190,16 +206,6 @@ function checkPrimeInterval(
     }
   }
   return { kind: 'primeInterval', value, matched: primes.length > 0, lower, upper, primes };
-}
-
-function makeSquarePairTable(limit: number) {
-  const pairs: ([number, number] | undefined)[] = Array(limit + 1);
-  for (let a = 0; a * a <= limit; a += 1) {
-    for (let b = a; a * a + b * b <= limit; b += 1) {
-      pairs[a * a + b * b] ??= [a, b];
-    }
-  }
-  return pairs;
 }
 
 function findFourSquares(value: number, pairs: ([number, number] | undefined)[]) {
