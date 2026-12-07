@@ -45,6 +45,8 @@ jobs:
 
       - name: Install dependencies
         run: yarn install --frozen-lockfile
+        env:
+          ONNXRUNTIME_NODE_INSTALL_CUDA: "skip"
 
       - name: Build with Next.js
         run: yarn next build
