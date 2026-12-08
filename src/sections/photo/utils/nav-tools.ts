@@ -478,6 +478,11 @@ export const TOOL_METADATA_MAP: Record<
     ])
   ),
 
+  [paths.mathChallenges.lectureMaterials]: {
+    description: '수식, 함수 그래프와 차트를 편집하고 애니메이션을 넣어 PPTX로 저장합니다.',
+    tag: '수학 난제',
+    badgeColor: 'info',
+  },
   [paths.mathChallenges.root]: {
     description: '미해결 수학 문제를 검색하고 문제별 실험을 엽니다.',
     tag: '수학 난제',
