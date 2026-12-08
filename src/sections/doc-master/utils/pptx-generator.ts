@@ -8,29 +8,29 @@ declare global {
   }
 }
 
-// Load pptxgenjs library script dynamically
+let pptxScript: Promise<void> | undefined;
+
+// Share one in-flight load across editors and allow retry after a failed download.
 export async function loadPptxGenJs(): Promise<void> {
   if (typeof window === 'undefined' || window.PptxGenJS) return;
 
-  const scriptId = 'pptxgenjs-cdn-script';
-  if (document.getElementById(scriptId)) {
-    await new Promise<void>((resolve) => {
-      const el = document.getElementById(scriptId) as HTMLScriptElement;
-      if (el) el.addEventListener('load', () => resolve());
-      else resolve();
-    });
-    return;
-  }
-
-  await new Promise<void>((resolve, reject) => {
+  pptxScript ??= new Promise<void>((resolve, reject) => {
     const script = document.createElement('script');
-    script.id = scriptId;
+    script.id = 'pptxgenjs-cdn-script';
     script.src = 'https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js';
     script.crossOrigin = 'anonymous';
     script.onload = () => resolve();
-    script.onerror = (err) => reject(err);
+    script.onerror = () => {
+      script.remove();
+      reject(new Error('PptxGenJS 라이브러리를 로드할 수 없습니다.'));
+    };
     document.head.appendChild(script);
+  }).catch((error) => {
+    pptxScript = undefined;
+    throw error;
   });
+
+  await pptxScript;
 }
 
 // Generate and trigger download of PowerPoint .pptx file
