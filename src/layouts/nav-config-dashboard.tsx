@@ -424,6 +424,7 @@ export const navData: NavSectionProps['data'] = [
         icon: ICONS.puzzle,
         children: [
           { title: '난제 목록', path: paths.mathChallenges.root },
+          { title: '강의 자료', path: paths.mathChallenges.lectureMaterials },
           ...MATH_CHALLENGES.map(({ title, path }) => ({ title, path })),
         ],
       },
