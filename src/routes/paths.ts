@@ -63,6 +63,7 @@ export const paths = {
   },
   mathChallenges: {
     root: MATH_CHALLENGES_PATH,
+    lectureMaterials: `${MATH_CHALLENGES_PATH}/lecture-materials`,
     problem: (slug: string) => `${MATH_CHALLENGES_PATH}/${slug}`,
   },
   stockChart: '/stock-chart',
