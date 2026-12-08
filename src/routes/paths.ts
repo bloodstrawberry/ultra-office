@@ -53,6 +53,7 @@ export const paths = {
   mathProof: {
     root: '/math-proof',
     basicMath: '/math-proof/basic-math',
+    piConvergence: '/math-proof/pi-convergence',
     leanCode: '/math-proof/lean-code',
     hadwigerNelson: '/math-proof/hadwiger-nelson',
     fourColor: '/math-proof/four-color',

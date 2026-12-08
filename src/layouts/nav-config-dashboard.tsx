@@ -409,6 +409,7 @@ export const navData: NavSectionProps['data'] = [
         icon: ICONS.mathGraph,
         children: [
           { title: '기초수학', path: paths.mathProof.basicMath },
+          { title: '원주율 수렴 속도 비교', path: paths.mathProof.piConvergence },
           { title: 'Lean 코드', path: paths.mathProof.leanCode },
           { title: '증명된 정리', path: paths.mathProof.provedTheorems },
           { title: '페르마의 마지막 정리', path: paths.mathProof.fermatLastTheorem },
