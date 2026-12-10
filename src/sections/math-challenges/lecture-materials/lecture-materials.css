@@ -54,6 +54,7 @@
 }
 
 .lecture-workbench button,
+.lecture-example-link,
 .lecture-show button {
   min-height: 36px;
   padding: 6px 10px;
@@ -66,7 +67,15 @@
   font-size: 0.825rem;
 }
 
+.lecture-example-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  text-decoration: none;
+}
+
 .lecture-workbench button:not(:disabled):hover,
+.lecture-example-link:hover,
 .lecture-show button:not(:disabled):hover {
   border-color: var(--lecture-accent, #93c5fd);
 }

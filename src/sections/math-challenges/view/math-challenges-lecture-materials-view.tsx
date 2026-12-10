@@ -22,12 +22,15 @@ import {
   OBJECT_LABELS,
   EFFECT_LABELS,
 } from '../lecture-materials/utils/deck';
+import { EULER_IDENTITY_DECK } from '../lecture-materials/utils/euler-identity-deck';
 
 const STORAGE_KEY = 'ultra-office.lecture-materials.v1';
+const EULER_EXAMPLE = 'euler-identity';
 
 export function MathChallengesLectureMaterialsView() {
   const [deck, setDeck] = useState(EXAMPLE_DECK);
   const [slideId, setSlideId] = useState(EXAMPLE_DECK.slides[0].id);
+  const [storageKey, setStorageKey] = useState(STORAGE_KEY);
   const [selectedId, setSelectedId] = useState<string>();
   const [ready, setReady] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
@@ -44,16 +47,19 @@ export function MathChallengesLectureMaterialsView() {
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
+      const isEulerExample =
+        new URLSearchParams(window.location.search).get('example') === EULER_EXAMPLE;
+      const key = isEulerExample ? `${STORAGE_KEY}.${EULER_EXAMPLE}` : STORAGE_KEY;
+      let project = isEulerExample ? EULER_IDENTITY_DECK : EXAMPLE_DECK;
       try {
-        const json = localStorage.getItem(STORAGE_KEY);
-        if (json) {
-          const saved = parseDeck(json);
-          setDeck(saved);
-          setSlideId(saved.slides[0].id);
-        }
+        const json = localStorage.getItem(key);
+        if (json) project = parseDeck(json);
       } catch {
         toast.error('저장된 강의 자료를 불러오지 못했습니다.');
       }
+      setStorageKey(key);
+      setDeck(project);
+      setSlideId(project.slides[0].id);
       setReady(true);
     }, 0);
     return () => window.clearTimeout(timer);
@@ -63,14 +69,14 @@ export function MathChallengesLectureMaterialsView() {
     if (!ready) return undefined;
     const timer = window.setTimeout(() => {
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(deck));
+        localStorage.setItem(storageKey, JSON.stringify(deck));
         setSaveFailed(false);
       } catch {
         setSaveFailed(true);
       }
     }, 0);
     return () => window.clearTimeout(timer);
-  }, [deck, ready]);
+  }, [deck, ready, storageKey]);
 
   function editSlide(update: (current: LectureSlide) => LectureSlide) {
     setDeck((current) => ({
@@ -185,6 +191,17 @@ export function MathChallengesLectureMaterialsView() {
         <header className="lecture-toolbar">
           <h1>강의 자료</h1>
           <div className="lecture-wrap">
+            {ready && storageKey === STORAGE_KEY && (
+              <a
+                className="lecture-example-link"
+                href={`?example=${EULER_EXAMPLE}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="오일러 항등식 예제 (새 탭)"
+              >
+                오일러 항등식 예제 <span aria-hidden="true">↗</span>
+              </a>
+            )}
             <button type="button" disabled={!ready} onClick={() => fileInput.current?.click()}>
               프로젝트 열기
             </button>
