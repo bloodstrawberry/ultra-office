@@ -85,6 +85,7 @@ export const paths = {
   schedule: '/schedule',
   devTools: '/dev-tools',
   devToolsIde: '/dev-tools/ide',
+  devToolsUiUx: '/dev-tools/ui-ux',
   ml: {
     root: '/ml',
     linear: '/ml/linear',
