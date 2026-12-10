@@ -16,6 +16,9 @@ import {
   DialogActions,
 } from '@mui/material';
 
+import { conceptTerms } from '../data/ui-ux-concept-terms';
+import { UiUxConceptVisual } from './ui-ux-concept-visual';
+
 type Term = readonly [string, string, string, string, string, ...string[]];
 type Props = {
   terms: readonly Term[];
@@ -31,10 +34,12 @@ export function UiUxSlideshow({ terms, mode, onClose, onPlay }: Props) {
   const [position, setPosition] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
+  const [elapsed, setElapsed] = useState(0);
 
   useEffect(() => {
     if (mode === 'play') {
       setPosition(0);
+      setElapsed(0);
       setPlaying(true);
       setShowSettings(false);
     }
@@ -45,21 +50,24 @@ export function UiUxSlideshow({ terms, mode, onClose, onPlay }: Props) {
     if (!mode) setPlaying(false);
   }, [mode]);
   useEffect(() => {
-    if (!playing || mode !== 'play' || showSettings || terms.length < 2) return undefined;
-    const timer = window.setInterval(
-      () =>
-        setPosition((current) => {
-          if (current >= terms.length - 1) return current;
-          return current + 1;
-        }),
-      seconds * 1000
-    );
+    if (!playing || mode !== 'play' || showSettings || !terms.length) return undefined;
+    const timer = window.setInterval(() => setElapsed((value) => value + 100), 100);
     return () => window.clearInterval(timer);
-  }, [playing, mode, showSettings, seconds, terms.length]);
+  }, [playing, mode, showSettings, terms.length]);
   useEffect(() => {
-    if (mode === 'play' && position >= terms.length - 1) setPlaying(false);
-  }, [position, terms.length, mode]);
+    if (!playing || elapsed < seconds * 1000) return;
+    if (position < terms.length - 1) {
+      setPosition((value) => value + 1);
+      setElapsed(0);
+    } else {
+      setPlaying(false);
+    }
+  }, [elapsed, playing, position, seconds, terms.length]);
   const current = terms[Math.min(position, terms.length - 1)];
+  const conceptIndex = current ? conceptTerms.findIndex((term) => term[1] === current[1]) : -1;
+  const hasComparison = conceptIndex !== -1 && Boolean(current?.[5] && current?.[6]);
+  const applied = hasComparison && elapsed >= seconds * 500;
+  const cursorProgress = Math.min(1, Math.max(0, elapsed / (seconds * 400)));
   const fonts: Record<string, string> = {
     sans: '"Noto Sans KR", sans-serif',
     serif: '"Noto Serif KR", "Nanum Myeongjo", serif',
@@ -139,7 +147,7 @@ export function UiUxSlideshow({ terms, mode, onClose, onPlay }: Props) {
                 color: '#17284a',
                 display: 'flex',
                 flexDirection: 'column',
-                justifyContent: 'center',
+                justifyContent: 'flex-start',
                 gap: 1.5,
                 overflowY: 'auto',
                 fontFamily: fonts[font],
@@ -156,9 +164,63 @@ export function UiUxSlideshow({ terms, mode, onClose, onPlay }: Props) {
                 {current[1]}
               </Typography>
               <Typography variant="body1">{current[3]}</Typography>
-              <Typography variant="body2" sx={{ mt: 1 }}>
-                사용 예: {current[4]}
-              </Typography>
+              {hasComparison ? (
+                <Box
+                  sx={{
+                    position: 'relative',
+                    p: 1.5,
+                    borderRadius: 2,
+                    bgcolor: 'background.paper',
+                    color: 'text.primary',
+                    flexShrink: 0,
+                  }}
+                >
+                  <Typography
+                    variant="subtitle2"
+                    color={applied ? 'primary.main' : 'text.secondary'}
+                  >
+                    {applied ? '적용 후' : '적용 전'}
+                  </Typography>
+                  <Box
+                    sx={{
+                      minHeight: 125,
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      py: 1,
+                      pointerEvents: 'none',
+                    }}
+                  >
+                    <UiUxConceptVisual
+                      key={`${position}-${applied}`}
+                      index={conceptIndex}
+                      applied={Boolean(applied)}
+                    />
+                  </Box>
+                  <Typography variant="caption">{applied ? current[6] : current[5]}</Typography>
+                  <Box
+                    aria-hidden="true"
+                    sx={{
+                      position: 'absolute',
+                      zIndex: 2,
+                      pointerEvents: 'none',
+                      fontSize: 32,
+                      lineHeight: 1,
+                      left: `${82 - 32 * cursorProgress}%`,
+                      top: `${70 - 20 * cursorProgress}%`,
+                      transform: applied ? 'scale(.85)' : 'scale(1)',
+                      filter: 'drop-shadow(0 1px 2px white)',
+                      '@media (prefers-reduced-motion: reduce)': { display: 'none' },
+                    }}
+                  >
+                    ↖
+                  </Box>
+                </Box>
+              ) : (
+                <Typography variant="body2" sx={{ mt: 1 }}>
+                  사용 예: {current[4]}
+                </Typography>
+              )}
             </Box>
           </Box>
         ) : (
@@ -195,6 +257,7 @@ export function UiUxSlideshow({ terms, mode, onClose, onPlay }: Props) {
               onClick={() => {
                 setPlaying(false);
                 setPosition(position - 1);
+                setElapsed(0);
               }}
             >
               이전
@@ -202,17 +265,23 @@ export function UiUxSlideshow({ terms, mode, onClose, onPlay }: Props) {
             <Button
               disabled={!terms.length}
               onClick={() => {
-                if (position === terms.length - 1) setPosition(0);
-                setPlaying(!playing || position === terms.length - 1);
+                if (!playing && elapsed >= seconds * 1000) {
+                  setPosition(0);
+                  setElapsed(0);
+                  setPlaying(true);
+                } else {
+                  setPlaying(!playing);
+                }
               }}
             >
-              {playing ? '일시정지' : position === terms.length - 1 ? '다시 재생' : '재생'}
+              {playing ? '일시정지' : elapsed >= seconds * 1000 ? '다시 재생' : '재생'}
             </Button>
             <Button
               disabled={position >= terms.length - 1}
               onClick={() => {
                 setPlaying(false);
                 setPosition(position + 1);
+                setElapsed(0);
               }}
             >
               다음
