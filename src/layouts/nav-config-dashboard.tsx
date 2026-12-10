@@ -269,6 +269,7 @@ export const navData: NavSectionProps['data'] = [
         children: [
           { title: 'Online 컴파일러', path: paths.codeRunner },
           { title: 'VS Code 타이핑 IDE', path: paths.devToolsIde },
+          { title: 'UI/UX', path: paths.devToolsUiUx },
           { title: 'Diff Checker', path: paths.compare },
           { title: '정규표현식', path: paths.text.regex },
           { title: 'Math Lab', path: paths.matlab },
