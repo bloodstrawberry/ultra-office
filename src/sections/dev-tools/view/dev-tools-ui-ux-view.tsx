@@ -7,11 +7,13 @@ import { Box, Chip, Paper, Button, TextField, Typography } from '@mui/material';
 import { DashboardContent } from 'src/layouts/dashboard';
 
 import { UiUxDemo } from '../components/ui-ux-demo';
+import { moreTerms } from '../data/ui-ux-more-terms';
 import { extraTerms } from '../data/ui-ux-extra-terms';
 import { terms as baseTerms } from '../data/ui-ux-terms';
+import { UiUxMoreDemo } from '../components/ui-ux-more-demo';
 import { UiUxExtraDemo } from '../components/ui-ux-extra-demo';
 
-const terms = [...baseTerms, ...extraTerms];
+const terms = [...baseTerms, ...extraTerms, ...moreTerms];
 
 export function DevToolsUiUxView() {
   const [selected, setSelected] = useState(0);
@@ -119,8 +121,13 @@ export function DevToolsUiUxView() {
             </Typography>
             {selected < baseTerms.length ? (
               <UiUxDemo key={selected} index={selected} />
-            ) : (
+            ) : selected < baseTerms.length + extraTerms.length ? (
               <UiUxExtraDemo key={selected} index={selected - baseTerms.length} />
+            ) : (
+              <UiUxMoreDemo
+                key={selected}
+                index={selected - baseTerms.length - extraTerms.length}
+              />
             )}
             <Typography variant="subtitle2" sx={{ mt: 3, mb: 1 }}>
               어떤 요소인가요?
