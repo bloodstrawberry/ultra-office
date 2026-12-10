@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 import { Box, Chip, Paper, Button, Checkbox, TextField, Typography } from '@mui/material';
 
@@ -20,6 +20,13 @@ const terms = [...baseTerms, ...extraTerms, ...moreTerms, ...conceptTerms];
 
 export function DevToolsUiUxView() {
   const [selected, setSelected] = useState(0);
+  const [listWidth, setListWidth] = useState(60);
+  const splitRef = useRef<HTMLDivElement>(null);
+  const setSplitPosition = (clientX: number) => {
+    const rect = splitRef.current?.getBoundingClientRect();
+    if (rect && rect.width)
+      setListWidth(Math.min(75, Math.max(30, ((clientX - rect.left) / rect.width) * 100)));
+  };
   const [chosen, setChosen] = useState<number[]>([]);
   const [slideMode, setSlideMode] = useState<'play' | 'settings' | null>(null);
   const toggleChosen = (index: number) =>
@@ -59,10 +66,14 @@ export function DevToolsUiUxView() {
           화면 구성 요소와 UX 개념 {terms.length}가지를 살펴보고 예시를 확인해 보세요.
         </Typography>
         <Box
+          ref={splitRef}
           sx={{
             display: 'grid',
-            gridTemplateColumns: { xs: '1fr', md: 'minmax(0, 1fr) minmax(300px, 390px)' },
-            gap: 3,
+            gridTemplateColumns: {
+              xs: 'minmax(0, 1fr)',
+              md: `minmax(0, ${listWidth}fr) 20px minmax(0, ${100 - listWidth}fr)`,
+            },
+            rowGap: 3,
             alignItems: 'start',
           }}
         >
@@ -183,7 +194,44 @@ export function DevToolsUiUxView() {
               </Typography>
             )}
           </Box>
-          <Paper variant="outlined" sx={{ p: 3, position: { md: 'sticky' }, top: 16 }}>
+          <Box
+            component="div"
+            role="separator"
+            aria-label="목록과 예시 너비 조절"
+            aria-orientation="vertical"
+            aria-valuemin={30}
+            aria-valuemax={75}
+            aria-valuenow={Math.round(listWidth)}
+            tabIndex={0}
+            onPointerDown={(event) => {
+              event.currentTarget.setPointerCapture(event.pointerId);
+              setSplitPosition(event.clientX);
+            }}
+            onPointerMove={(event) => {
+              if (event.currentTarget.hasPointerCapture(event.pointerId))
+                setSplitPosition(event.clientX);
+            }}
+            onKeyDown={(event) => {
+              if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+                event.preventDefault();
+                setListWidth((value) =>
+                  Math.min(75, Math.max(30, value + (event.key === 'ArrowRight' ? 2 : -2)))
+                );
+              }
+            }}
+            sx={{
+              display: { xs: 'none', md: 'flex' },
+              alignSelf: 'stretch',
+              minHeight: 400,
+              cursor: 'col-resize',
+              touchAction: 'none',
+              justifyContent: 'center',
+              py: 1,
+              '&::before': { content: '""', width: 4, borderRadius: 2, bgcolor: 'divider' },
+              '&:hover::before, &:focus-visible::before': { bgcolor: 'primary.main' },
+            }}
+          />
+          <Paper variant="outlined" sx={{ p: 3, minWidth: 0, position: { md: 'sticky' }, top: 16 }}>
             <Chip label={term[2]} size="small" color="primary" sx={{ mb: 2 }} />
             <Typography variant="h5">{term[0]}</Typography>
             <Typography color="text.secondary" sx={{ mb: 2 }}>
