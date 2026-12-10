@@ -22,7 +22,10 @@ import {
   OBJECT_LABELS,
   EFFECT_LABELS,
 } from '../lecture-materials/utils/deck';
-import { EULER_IDENTITY_DECK } from '../lecture-materials/utils/euler-identity-deck';
+import {
+  EULER_IDENTITY_DECK,
+  restoreEulerIdentityExample,
+} from '../lecture-materials/utils/euler-identity-deck';
 
 const STORAGE_KEY = 'ultra-office.lecture-materials.v1';
 const EULER_EXAMPLE = 'euler-identity';
@@ -46,23 +49,31 @@ export function MathChallengesLectureMaterialsView() {
   const selected = slide.objects.find(({ id }) => id === selectedId);
 
   useEffect(() => {
-    const timer = window.setTimeout(() => {
+    let active = true;
+    const timer = window.setTimeout(async () => {
       const isEulerExample =
         new URLSearchParams(window.location.search).get('example') === EULER_EXAMPLE;
       const key = isEulerExample ? `${STORAGE_KEY}.${EULER_EXAMPLE}` : STORAGE_KEY;
       let project = isEulerExample ? EULER_IDENTITY_DECK : EXAMPLE_DECK;
       try {
         const json = localStorage.getItem(key);
-        if (json) project = parseDeck(json);
+        if (json) {
+          project = parseDeck(json);
+          if (isEulerExample) project = await restoreEulerIdentityExample(project);
+        }
       } catch {
         toast.error('저장된 강의 자료를 불러오지 못했습니다.');
       }
+      if (!active) return;
       setStorageKey(key);
       setDeck(project);
       setSlideId(project.slides[0].id);
       setReady(true);
     }, 0);
-    return () => window.clearTimeout(timer);
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
   }, []);
 
   useEffect(() => {
