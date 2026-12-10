@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 
-import { Box, Chip, Paper, Button, TextField, Typography } from '@mui/material';
+import { Box, Chip, Paper, Button, Checkbox, TextField, Typography } from '@mui/material';
 
 import { DashboardContent } from 'src/layouts/dashboard';
 
@@ -10,13 +10,22 @@ import { UiUxDemo } from '../components/ui-ux-demo';
 import { moreTerms } from '../data/ui-ux-more-terms';
 import { extraTerms } from '../data/ui-ux-extra-terms';
 import { terms as baseTerms } from '../data/ui-ux-terms';
+import { conceptTerms } from '../data/ui-ux-concept-terms';
 import { UiUxMoreDemo } from '../components/ui-ux-more-demo';
+import { UiUxSlideshow } from '../components/ui-ux-slideshow';
 import { UiUxExtraDemo } from '../components/ui-ux-extra-demo';
+import { UiUxConceptDemo } from '../components/ui-ux-concept-demo';
 
-const terms = [...baseTerms, ...extraTerms, ...moreTerms];
+const terms = [...baseTerms, ...extraTerms, ...moreTerms, ...conceptTerms];
 
 export function DevToolsUiUxView() {
   const [selected, setSelected] = useState(0);
+  const [chosen, setChosen] = useState<number[]>([]);
+  const [slideMode, setSlideMode] = useState<'play' | 'settings' | null>(null);
+  const toggleChosen = (index: number) =>
+    setChosen((current) =>
+      current.includes(index) ? current.filter((x) => x !== index) : [...current, index]
+    );
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('전체');
   const categories = ['전체', ...Array.from(new Set(terms.map((term) => term[2])))];
@@ -31,7 +40,13 @@ export function DevToolsUiUxView() {
   return (
     <DashboardContent
       maxWidth={false}
-      sx={{ height: '100%', minHeight: 0, overflowY: 'auto', pb: 4 }}
+      sx={(theme) => ({
+        height: '100%',
+        minHeight: 0,
+        overflowY: 'auto',
+        pb: 4,
+        [theme.breakpoints.down('lg')]: { height: '100%', minHeight: 0, overflowY: 'auto' },
+      })}
     >
       <Box sx={{ maxWidth: 1200, mx: 'auto', py: 3 }}>
         <Typography variant="overline" color="primary">
@@ -41,7 +56,7 @@ export function DevToolsUiUxView() {
           UI/UX 용어 살펴보기
         </Typography>
         <Typography color="text.secondary" sx={{ mb: 3 }}>
-          익숙한 화면 속 요소 {terms.length}가지를 선택하고 직접 체험해 보세요.
+          화면 구성 요소와 UX 개념 {terms.length}가지를 살펴보고 예시를 확인해 보세요.
         </Typography>
         <Box
           sx={{
@@ -71,39 +86,94 @@ export function DevToolsUiUxView() {
                 />
               ))}
             </Box>
-            <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
-              {filtered.length}개 항목
-            </Typography>
+            <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', alignItems: 'center', mb: 1.5 }}>
+              <Typography variant="body2" color="text.secondary">
+                {filtered.length}개 항목 · {chosen.length}개 선택
+              </Typography>
+              <Button
+                size="small"
+                onClick={() =>
+                  setChosen((current) =>
+                    Array.from(new Set([...current, ...filtered.map((item) => item.index)]))
+                  )
+                }
+              >
+                검색 결과 전체 선택
+              </Button>
+              <Button size="small" disabled={!chosen.length} onClick={() => setChosen([])}>
+                선택 해제
+              </Button>
+              <Button size="small" onClick={() => setSlideMode('settings')}>
+                설정
+              </Button>
+              <Button
+                size="small"
+                variant="contained"
+                disabled={!chosen.length}
+                onClick={() => setSlideMode('play')}
+              >
+                ▶ 재생
+              </Button>
+            </Box>
             <Box
+              role="region"
+              aria-label="UI/UX 용어 목록"
+              tabIndex={0}
               sx={{
                 display: 'grid',
                 gridTemplateColumns: 'repeat(auto-fill, minmax(130px, 1fr))',
+                alignContent: 'start',
                 gap: 1.5,
+                maxHeight: { xs: '45dvh', md: '55dvh' },
+                minHeight: 0,
+                overflowY: 'scroll',
+                overscrollBehavior: 'contain',
+                scrollbarGutter: 'stable',
+                pr: 1,
               }}
             >
               {filtered.map(({ term: item, index }) => (
                 <Paper
-                  component="button"
-                  type="button"
                   key={item[0]}
-                  onClick={() => setSelected(index)}
-                  aria-pressed={selected === index}
                   elevation={0}
                   sx={{
-                    cursor: 'pointer',
-                    textAlign: 'left',
-                    p: 2,
-                    minHeight: 86,
+                    position: 'relative',
+                    display: 'flex',
+                    alignItems: 'flex-start',
                     border: '1px solid',
                     borderColor: selected === index ? 'primary.main' : 'divider',
                     bgcolor: selected === index ? 'action.selected' : 'background.paper',
-                    '&:hover': { borderColor: 'primary.main' },
                   }}
                 >
-                  <Typography variant="subtitle2">{item[0]}</Typography>
-                  <Typography variant="caption" color="text.secondary">
-                    {item[1]}
-                  </Typography>
+                  <Checkbox
+                    size="small"
+                    checked={chosen.includes(index)}
+                    onChange={() => toggleChosen(index)}
+                    inputProps={{ 'aria-label': `${item[0]} 슬라이드 선택` }}
+                  />
+                  <Box
+                    component="button"
+                    type="button"
+                    aria-pressed={selected === index}
+                    onClick={() => setSelected(index)}
+                    sx={{
+                      border: 0,
+                      bgcolor: 'transparent',
+                      cursor: 'pointer',
+                      textAlign: 'left',
+                      flex: 1,
+                      minWidth: 0,
+                      minHeight: 86,
+                      py: 2,
+                      pr: 1,
+                      color: 'text.primary',
+                    }}
+                  >
+                    <Typography variant="subtitle2">{item[0]}</Typography>
+                    <Typography variant="caption" color="text.secondary">
+                      {item[1]}
+                    </Typography>
+                  </Box>
                 </Paper>
               ))}
             </Box>
@@ -123,10 +193,15 @@ export function DevToolsUiUxView() {
               <UiUxDemo key={selected} index={selected} />
             ) : selected < baseTerms.length + extraTerms.length ? (
               <UiUxExtraDemo key={selected} index={selected - baseTerms.length} />
-            ) : (
+            ) : selected < baseTerms.length + extraTerms.length + moreTerms.length ? (
               <UiUxMoreDemo
                 key={selected}
                 index={selected - baseTerms.length - extraTerms.length}
+              />
+            ) : (
+              <UiUxConceptDemo
+                key={selected}
+                index={selected - baseTerms.length - extraTerms.length - moreTerms.length}
               />
             )}
             <Typography variant="subtitle2" sx={{ mt: 3, mb: 1 }}>
@@ -153,6 +228,12 @@ export function DevToolsUiUxView() {
           </Paper>
         </Box>
       </Box>
+      <UiUxSlideshow
+        terms={chosen.map((index) => terms[index])}
+        mode={slideMode}
+        onClose={() => setSlideMode(null)}
+        onPlay={() => setSlideMode('play')}
+      />
     </DashboardContent>
   );
 }
