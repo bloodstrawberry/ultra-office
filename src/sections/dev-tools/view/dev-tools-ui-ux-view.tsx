@@ -55,16 +55,43 @@ export function DevToolsUiUxView() {
         [theme.breakpoints.down('lg')]: { height: '100%', minHeight: 0, overflowY: 'auto' },
       })}
     >
-      <Box sx={{ maxWidth: 1200, mx: 'auto', py: 3 }}>
-        <Typography variant="overline" color="primary">
-          DESIGN PATTERNS
-        </Typography>
-        <Typography variant="h4" sx={{ mb: 1 }}>
-          UI/UX 용어 살펴보기
-        </Typography>
-        <Typography color="text.secondary" sx={{ mb: 3 }}>
-          화면 구성 요소와 UX 개념 {terms.length}가지를 살펴보고 예시를 확인해 보세요.
-        </Typography>
+      <Box sx={{ maxWidth: 1440, width: '100%', mx: 'auto', py: { xs: 2, md: 3 } }}>
+        <Box
+          sx={{
+            position: 'relative',
+            overflow: 'hidden',
+            borderRadius: 3,
+            mb: 3,
+            px: { xs: 2.5, sm: 4 },
+            py: { xs: 2.5, sm: 3.5 },
+            bgcolor: '#142d53',
+            color: '#fff',
+            backgroundImage:
+              'radial-gradient(circle at 88% 18%, rgba(83,165,255,.34), transparent 35%), linear-gradient(120deg, #142747, #1b4777)',
+          }}
+        >
+          <Typography variant="overline" sx={{ color: '#9bd0ff', letterSpacing: '.16em' }}>
+            THE INTERACTION LIBRARY
+          </Typography>
+          <Typography variant="h4" sx={{ mt: 0.5, mb: 1, color: 'inherit' }}>
+            UI/UX 용어 살펴보기
+          </Typography>
+          <Typography sx={{ color: '#d2e4f8', maxWidth: 620 }} variant="body2">
+            화면 구성 요소와 UX 개념 {terms.length}가지를 살펴보고 예시를 확인해 보세요.
+          </Typography>
+          <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', mt: 2 }}>
+            <Chip
+              size="small"
+              label={`${terms.length}개 용어`}
+              sx={{ bgcolor: 'rgba(255,255,255,.12)', color: '#fff' }}
+            />
+            <Chip
+              size="small"
+              label="실전 예시 · 슬라이드"
+              sx={{ bgcolor: 'rgba(255,255,255,.12)', color: '#fff' }}
+            />
+          </Box>
+        </Box>
         <Box
           ref={splitRef}
           sx={{
@@ -77,7 +104,29 @@ export function DevToolsUiUxView() {
             alignItems: 'start',
           }}
         >
-          <Box>
+          <Box
+            sx={{
+              minWidth: 0,
+              p: { xs: 1.5, sm: 2 },
+              border: '1px solid',
+              borderColor: 'divider',
+              borderRadius: 3,
+              bgcolor: 'background.paper',
+            }}
+          >
+            <Box
+              sx={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'baseline',
+                mb: 1.5,
+              }}
+            >
+              <Typography variant="subtitle1">용어 탐색</Typography>
+              <Typography variant="caption" color="text.secondary">
+                선택하여 자세히 보기
+              </Typography>
+            </Box>
             <TextField
               fullWidth
               size="small"
@@ -87,13 +136,25 @@ export function DevToolsUiUxView() {
               onChange={(e) => setQuery(e.target.value)}
               sx={{ mb: 2 }}
             />
-            <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', mb: 2 }}>
+            <Box
+              sx={{
+                display: 'flex',
+                gap: 0.75,
+                flexWrap: 'nowrap',
+                overflowX: 'auto',
+                pb: 1,
+                mb: 1,
+                scrollbarWidth: 'thin',
+              }}
+            >
               {categories.map((item) => (
                 <Chip
                   key={item}
                   label={item}
                   color={item === category ? 'primary' : 'default'}
                   onClick={() => setCategory(item)}
+                  variant={item === category ? 'filled' : 'outlined'}
+                  sx={{ flexShrink: 0, fontWeight: 600 }}
                 />
               ))}
             </Box>
@@ -132,7 +193,7 @@ export function DevToolsUiUxView() {
               tabIndex={0}
               sx={{
                 display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fill, minmax(130px, 1fr))',
+                gridTemplateColumns: 'repeat(auto-fill, minmax(155px, 1fr))',
                 alignContent: 'start',
                 gap: 1.5,
                 maxHeight: { xs: '45dvh', md: '55dvh' },
@@ -149,6 +210,12 @@ export function DevToolsUiUxView() {
                   elevation={0}
                   sx={{
                     position: 'relative',
+                    borderRadius: 2,
+                    transition: 'border-color .15s ease, box-shadow .15s ease',
+                    '&:hover': {
+                      borderColor: 'primary.main',
+                      boxShadow: (theme) => theme.shadows[2],
+                    },
                     display: 'flex',
                     alignItems: 'flex-start',
                     border: '1px solid',
@@ -180,7 +247,12 @@ export function DevToolsUiUxView() {
                       color: 'text.primary',
                     }}
                   >
-                    <Typography variant="subtitle2">{item[0]}</Typography>
+                    <Typography variant="caption" color="primary.main" sx={{ fontWeight: 700 }}>
+                      {item[2]}
+                    </Typography>
+                    <Typography variant="subtitle2" sx={{ mt: 0.25, lineHeight: 1.35 }}>
+                      {item[0]}
+                    </Typography>
                     <Typography variant="caption" color="text.secondary">
                       {item[1]}
                     </Typography>
@@ -231,9 +303,21 @@ export function DevToolsUiUxView() {
               '&:hover::before, &:focus-visible::before': { bgcolor: 'primary.main' },
             }}
           />
-          <Paper variant="outlined" sx={{ p: 3, minWidth: 0, position: { md: 'sticky' }, top: 16 }}>
+          <Paper
+            variant="outlined"
+            sx={{
+              p: { xs: 2, sm: 3 },
+              minWidth: 0,
+              borderRadius: 3,
+              position: { md: 'sticky' },
+              top: 16,
+              boxShadow: (theme) => theme.shadows[1],
+            }}
+          >
             <Chip label={term[2]} size="small" color="primary" sx={{ mb: 2 }} />
-            <Typography variant="h5">{term[0]}</Typography>
+            <Typography variant="h5" sx={{ letterSpacing: '-.03em' }}>
+              {term[0]}
+            </Typography>
             <Typography color="text.secondary" sx={{ mb: 2 }}>
               {term[1]} · {selected + 1} / {terms.length}
             </Typography>
@@ -252,7 +336,10 @@ export function DevToolsUiUxView() {
                 index={selected - baseTerms.length - extraTerms.length - moreTerms.length}
               />
             )}
-            <Typography variant="subtitle2" sx={{ mt: 3, mb: 1 }}>
+            <Typography variant="overline" color="primary.main" sx={{ display: 'block', mt: 3 }}>
+              ABOUT THIS PATTERN
+            </Typography>
+            <Typography variant="subtitle2" sx={{ mb: 1 }}>
               어떤 요소인가요?
             </Typography>
             <Typography variant="body2">{term[3]}</Typography>

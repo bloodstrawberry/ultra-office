@@ -495,6 +495,274 @@ export function UiUxConceptVisual({ index, applied }: { index: number; applied: 
           {active && <Alert severity="success">입력 완료</Alert>}
         </Box>
       );
+    case 40:
+      return (
+        <Box sx={{ textAlign: 'center', maxWidth: 240 }}>
+          <Typography fontSize={30}>⌕</Typography>
+          <Typography variant="subtitle2">검색 결과가 없습니다</Typography>
+          {applied && (
+            <>
+              <Typography variant="caption">
+                맞춤법을 확인하거나 다른 검색어를 사용해 보세요.
+              </Typography>
+              <Box>
+                {['가방', '신발'].map((x) => (
+                  <Chip
+                    key={x}
+                    label={x}
+                    size="small"
+                    onClick={() => setInput(x)}
+                    sx={{ m: 0.5 }}
+                  />
+                ))}
+              </Box>
+              <Typography variant="caption">{input && `${input} 검색`}</Typography>
+            </>
+          )}
+        </Box>
+      );
+    case 41:
+      return (
+        <Box sx={{ textAlign: 'center' }}>
+          <Typography fontSize={32}>▤</Typography>
+          <Typography variant="subtitle2">
+            {active ? '새 프로젝트' : '프로젝트가 없습니다'}
+          </Typography>
+          {applied && !active && (
+            <>
+              <Typography variant="caption" display="block">
+                첫 프로젝트를 만들어 시작하세요.
+              </Typography>
+              <Button variant="contained" size="small" onClick={() => setActive(true)}>
+                프로젝트 만들기
+              </Button>
+            </>
+          )}
+        </Box>
+      );
+    case 42:
+      return (
+        <Box>
+          <TextField
+            label="이메일"
+            size="small"
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            error={active}
+            helperText={active && applied ? '이메일 주소에 @를 포함해 주세요.' : ' '}
+          />
+          <Button size="small" onClick={() => setActive(!input.includes('@'))}>
+            가입하기
+          </Button>
+          {active && !applied && <Alert severity="error">오류</Alert>}
+        </Box>
+      );
+    case 43:
+      return (
+        <Paper variant="outlined" sx={{ p: 2, maxWidth: 250 }}>
+          <Typography variant="subtitle2">{applied ? '프로젝트를 삭제할까요?' : '확인'}</Typography>
+          {applied && (
+            <Typography variant="caption">‘여름 여행’과 관련 데이터가 삭제됩니다.</Typography>
+          )}
+          <Box sx={{ mt: 1 }}>
+            <Button size="small" onClick={() => setActive(false)}>
+              취소
+            </Button>
+            <Button size="small" color="error" variant="contained" onClick={() => setActive(true)}>
+              {applied ? '프로젝트 삭제' : '확인'}
+            </Button>
+          </Box>
+          {active && <Typography variant="caption">삭제 예시가 실행됐습니다.</Typography>}
+        </Paper>
+      );
+    case 44:
+      return (
+        <Box sx={{ maxWidth: 240 }}>
+          {button('사진 첨부')}
+          {active && (
+            <Alert severity="info" sx={{ mt: 1 }}>
+              {applied
+                ? '사진을 첨부하려면 사진 선택이 필요합니다.'
+                : '카메라 권한을 허용하시겠습니까?'}
+              <Box>
+                <Button size="small" onClick={() => setActive(false)}>
+                  나중에
+                </Button>
+                <Button size="small" onClick={() => setActive(false)}>
+                  계속
+                </Button>
+              </Box>
+            </Alert>
+          )}
+        </Box>
+      );
+    case 45:
+      return (
+        <Box>
+          <TextField
+            label="문서 제목"
+            size="small"
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+          />
+          <Button onClick={() => setActive(true)}>← 뒤로</Button>
+          {active &&
+            (applied ? (
+              <Alert severity="warning">
+                변경 내용이 저장되지 않았습니다.
+                <Box>
+                  <Button size="small" onClick={() => setActive(false)}>
+                    계속 편집
+                  </Button>
+                  <Button
+                    size="small"
+                    onClick={() => {
+                      setInput('');
+                      setActive(false);
+                    }}
+                  >
+                    나가기
+                  </Button>
+                  <Button size="small" onClick={() => setActive(false)}>
+                    저장
+                  </Button>
+                </Box>
+              </Alert>
+            ) : (
+              <Typography variant="caption">이전 화면으로 이동</Typography>
+            ))}
+        </Box>
+      );
+    case 46:
+      return (
+        <Box sx={{ textAlign: 'center' }}>
+          <Typography fontSize={28}>☁</Typography>
+          <Typography variant="subtitle2">
+            {active ? '다시 연결됐어요' : applied ? '연결할 수 없어요' : 'Error 503'}
+          </Typography>
+          {applied && !active && (
+            <>
+              <Typography variant="caption" display="block">
+                인터넷 연결을 확인해 주세요.
+              </Typography>
+              <Button size="small" onClick={() => setActive(true)}>
+                다시 시도
+              </Button>
+            </>
+          )}
+        </Box>
+      );
+    case 47:
+      return (
+        <Box sx={{ minWidth: 210 }}>
+          <Typography variant="subtitle2">결제 금액</Typography>
+          <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
+            <span>상품</span>
+            <span>20,000원</span>
+          </Box>
+          {applied && (
+            <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
+              <span>배송비</span>
+              <span>3,000원</span>
+            </Box>
+          )}
+          <Box sx={{ display: 'flex', justifyContent: 'space-between', fontWeight: 700, mt: 1 }}>
+            <span>총액</span>
+            <span>{applied ? '23,000원' : '20,000원'}</span>
+          </Box>
+          {button('결제하기')}
+          {active && !applied && (
+            <Typography variant="caption" display="block">
+              추가 배송비 3,000원
+            </Typography>
+          )}
+        </Box>
+      );
+    case 48:
+      return (
+        <Box sx={{ textAlign: 'center' }}>
+          <Typography variant="subtitle2">
+            {active ? '상품 12개' : '조건에 맞는 상품이 없습니다'}
+          </Typography>
+          {applied && !active && (
+            <>
+              <Chip size="small" label="무료 배송" onDelete={() => setActive(true)} sx={{ m: 1 }} />
+              <Button size="small" onClick={() => setActive(true)}>
+                필터 초기화
+              </Button>
+            </>
+          )}
+        </Box>
+      );
+    case 49:
+      return (
+        <Box>
+          <Button
+            variant="contained"
+            disabled={applied && active}
+            onClick={() => {
+              setCount(count + 1);
+              setActive(true);
+            }}
+          >
+            {applied && active ? '처리 중…' : '결제 요청'}
+          </Button>
+          <Typography variant="caption" display="block">
+            요청 횟수 {count}
+          </Typography>
+          {applied && active && (
+            <Button size="small" onClick={() => setActive(false)}>
+              예시 초기화
+            </Button>
+          )}
+        </Box>
+      );
+    case 50:
+      return (
+        <Box>
+          <TextField
+            label="비밀번호"
+            type="password"
+            size="small"
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            error={active && input.length < 8}
+            helperText={
+              applied
+                ? `${input.length >= 8 ? '✓' : '○'} 8자 이상`
+                : active && input.length < 8
+                  ? '유효하지 않습니다'
+                  : ' '
+            }
+          />
+          <Button size="small" onClick={() => setActive(true)}>
+            확인
+          </Button>
+        </Box>
+      );
+    case 51:
+      return (
+        <Box sx={{ display: 'grid', gap: 1 }}>
+          {['일반 배송', '빠른 배송'].map((label, n) => (
+            <Paper
+              key={label}
+              variant="outlined"
+              onClick={() => setCount(n)}
+              sx={{
+                px: 2,
+                py: 1,
+                cursor: 'pointer',
+                bgcolor: count === n ? 'primary.lighter' : 'background.paper',
+                borderColor: count === n ? 'primary.main' : 'divider',
+              }}
+            >
+              {applied && (count === n ? '✓ ' : '○ ')}
+              {label}
+              {applied && count === n && ' · 선택됨'}
+            </Paper>
+          ))}
+        </Box>
+      );
     default:
       return (
         <Box>
